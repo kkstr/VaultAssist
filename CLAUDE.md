@@ -1,7 +1,7 @@
 # VaultAssist
 
-How k's Raspberry Pi, `raspi`, is set up, and everything needed to rebuild it from a blank SD card. The Pi watches the vault and
-sends an alert when something stops. It is also a second way into the home network.
+How k's Raspberry Pi, `raspi`, is set up, and everything needed to rebuild it from a blank SD card. The Pi watches the other
+machines and sends an alert when something stops. It is also a second way into the home network.
 
 Read [the ecosystem file](https://github.com/kkstr/VaultServer/blob/main/docs/ecosystem.md) first, unless the same text is already
 loaded from the folder above. It has the rules for every machine, and how the Pi, the Dell and the main PC work together.
@@ -9,62 +9,40 @@ loaded from the folder above. It has the rules for every machine, and how the Pi
 **Nothing may depend on the Pi.** If it dies, the vault must keep working. SD cards wear out, so no vault files and no only copy of
 a backup go on it.
 
-**Current stage: the machine is recorded, and nothing is built yet.** This file is the plan. k has set up the Pi by hand, and its monitoring works.
-
-## The Pi as last seen (2026-12-23)
-
-Seen on the machine, read-only and without `sudo`, except where it says otherwise. VaultServer's `setup/record-machine.sh` prints
-most of it again: `ssh krist@raspi bash -s < ../VaultServer/setup/record-machine.sh`. Check it before relying on it.
-
-| | |
-| --- | --- |
-| Hardware | Raspberry Pi 4 Model B Rev 1.4, 4 GB memory, 64 GB SD card with 47 GB free |
-| System | Debian 13 (trixie) with the Raspberry Pi kernel, host name `raspi`, user `krist` with `sudo`, Australia/Sydney |
-| Users | Only `root` and `krist` have a login shell. There is no user `raspi` that can log in |
-| Addresses | By DHCP at home: `192.168.0.221` wired and `192.168.0.222` on Wi-Fi, both connected. `100.98.174.6` on Tailscale |
-| SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf` |
-| Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
-| Updates | Automatic security updates are **off**. None waiting on 2026-12-23 |
-| Claude Code | 2.1.357, installed for `krist` |
-| Uptime Kuma | From k's messages: version 2 in Docker, at `http://raspi:3001`, with data in the Docker volume `uptime-kuma` |
-| Alerts | From k's messages: email through Gmail with an app password. k's test email arrived |
-| Monitor | The Dell, TCP port 22 on `100.109.203.88`, as suggested to k. Not confirmed |
-
-It was started with this command, so it isn't in a Compose file yet:
-
-```bash
-sudo docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data --name uptime-kuma louislam/uptime-kuma:2
-```
-
-**Not confirmed:** whether alerts apply to every monitor, whether the router reserves the home addresses, and what the SSH settings
-in effect are (that needs `sudo`).
+**Current stage (2026-12-24):** k set up the Pi by hand, and its monitoring works. The one script from here that has been run
+on it is `setup/own-dns.sh`. [README.md](README.md) records the machine. There is no rebuild guide yet.
 
 ## What k has decided
 
 - The Pi has its own repository, for restoring and documentation.
 - Alerts go by email. SSH passwords are off.
-- Code may be run and tested on the Pi. Tests stay in their own folder, without `sudo`, and leave Uptime Kuma alone (proposed).
+- **The Pi only monitors** (2026-12-23). No Pi-hole, agents or tests run on it. This replaces k's leave, earlier the same day,
+  to run and test code on it. GitHub tests the scripts, in `.github/workflows/setup.yml`.
+- Pi-hole runs on the Dell, and the Pi only watches it (2026-12-23).
 
-Its role as watchdog was Claude's suggestion, and k set it up that way. Everything below is Claude's proposal.
+Everything else below is Claude's proposal.
 
-## Planned layout
+## Working here
 
-```text
-VaultAssist/
-├─ CLAUDE.md         this file
-├─ README.md         what the Pi does, its addresses and ports
-├─ RESTORE.md        rebuild from a blank SD card
-├─ CHANGELOG.md      what changed on the machine, when and why
-├─ setup/            scripts for the user, SSH, Tailscale, Docker and updates
-├─ uptime-kuma/      Compose file, and a list of the monitors and alerts
-└─ .env.example      names of the secrets needed, with no values
-```
+- Look before changing, and show k each change to the machine before it is made.
+- Anything that needs `sudo` goes in a script here for k to read and run. That includes Docker, because Docker access amounts to
+  full control of the machine.
+- Never change SSH and Tailscale in one go. Keep a second session open.
+- **The Pi must not use Pi-hole for its own lookups.** If the Dell died, the Pi couldn't look up the mail server to say so.
+  The modem already hands out Pi-hole, so after a rebuild run `sudo bash own-dns.sh --apply` (`setup/own-dns.sh`) and
+  restart. Before Tailscale hands out Pi-hole, follow
+  [the steps in VaultServer](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md).
+- Keep it light. New services belong on the Dell unless they have to work while the Dell is down.
+- If the change isn't in this repository, it isn't finished.
 
 ## What to build, in order
 
-### 1. Record the machine
+The layout is `setup/` for scripts, `uptime-kuma/` for the Compose file and a list of monitors and alerts, and `README.md`,
+`RESTORE.md`, `CHANGELOG.md` and `.env.example` (names of secrets, no values) beside this file.
 
-- Turn on automatic security updates, as on the Dell (proposed). k runs it, because it needs `sudo`.
+### 1. Make it rebuildable
+
+- Turn on automatic security updates, as on the Dell. k runs it, because it needs `sudo`.
 - Write `setup/` scripts that are safe to run twice, and `RESTORE.md`. Say in `RESTORE.md` which steps have been tried.
 - **Done when** someone could rebuild the Pi from this repository and Dashlane alone.
 
@@ -75,28 +53,18 @@ VaultAssist/
 - Copy the volume before the change, with the container stopped.
 - **Done when** the same monitors and alerts are there after the switch and after a restart.
 
-### 3. Watch the vault itself
-
-| Monitor | Type | Address | Tells you |
-| --- | --- | --- | --- |
-| Dell | TCP port | `100.109.203.88`, port 22 | The Dell is off or unreachable |
-| Vault | HTTP | `http://100.109.203.88:7300/health` | PDMLite stopped although the Dell is up |
-| Internet | Ping | A public address | The home connection was down. The email comes late |
-| Nightly backup | Push | Kuma makes the address | No backup finished |
-
-k decided that Pi-hole runs on the Dell, and the Pi only monitors it (2026-12-23). It is set up in VaultServer, and was
-installed the same day. Add these too (proposed, not tried):
+### 3. Watch the vault and Pi-hole
 
 | Monitor | Type | Settings | Tells you |
 | --- | --- | --- | --- |
+| Dell | TCP port | `100.109.203.88`, port 22 | The Dell is off or unreachable |
+| Vault | HTTP | `http://100.109.203.88:7300/health` | PDMLite stopped although the Dell is up |
 | Pi-hole DNS | DNS | Host `example.com`, record A, resolver `192.168.0.110`, port 53 | Lookups through Pi-hole fail |
 | Pi-hole page | HTTP | `http://100.109.203.88:8080/admin/` | Pi-hole or Tailscale on the Dell is down |
+| Internet | Ping | A public address | The home connection was down. The email comes late |
+| Nightly backup | Push | Kuma makes the address | No backup finished |
 
-**The Pi must not use Pi-hole for its own lookups.** If the Dell died, the Pi couldn't look up the mail server to say so. Before
-the router hands out Pi-hole, k runs `sudo bash own-dns.sh --apply` (`setup/own-dns.sh`) on the Pi and restarts it. GitHub
-tests it with the Pi's own network software. **Done on 2026-12-23:** after
-a restart, both connections use only Quad9, Gmail's mail server is reachable, and Uptime Kuma and Tailscale came back. For the rest, and before Tailscale hands out Pi-hole, follow
-[the steps in VaultServer](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md).
+The two Pi-hole monitors have not been tried.
 
 - Add **Vault** once PDMLite is on the Dell. `/health` needs no key, so the Pi never needs one.
 - Add **Nightly backup** once backups are connected. The Dell calls the push address after a good backup, and Kuma alerts when the
@@ -117,12 +85,3 @@ a restart, both connections use only Quad9, Gmail's mail server is reachable, an
 - **UPS watcher:** if k buys a rack UPS, tell the Dell to shut down safely in a long power cut.
 - **Tie-breaker vote** for Proxmox, only if k ever runs two Proxmox machines.
 - **Outside check:** something not at home that notices when the whole house is offline, because the Pi can't report that itself.
-
-## Working here
-
-- Look before changing, and show k each change to the machine before it is made.
-- Anything that needs `sudo` goes in a script here for k to read and run. That includes Docker, because Docker access amounts to
-  full control of the machine.
-- Never change SSH and Tailscale in one go. Keep a second session open.
-- Keep it light. New services belong on the Dell unless they have to work while the Dell is down.
-- If the change isn't in this repository, it isn't finished.
