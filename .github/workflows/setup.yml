@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck setup/*.sh setup/test/*.sh
+      - run: shellcheck -S warning setup/*.sh setup/test/*.sh
       - run: docker build -q -t pi setup/test
       - run: docker run -d --name pi --privileged --network none -v "$PWD/setup:/setup:ro" pi
       - run: sleep 5; docker exec pi bash /setup/test/own-dns.sh

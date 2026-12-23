@@ -21,7 +21,7 @@ for server in 9.9.9.9 149.112.112.112; do ip -n router address add "$server/32" 
 ip netns exec router sysctl -qw net.ipv6.conf.all.forwarding=1
 ip netns exec router dnsmasq --no-resolv --no-hosts --address=/smtp.gmail.com/192.0.2.25 --interface=br0 --interface=lo \
     --dhcp-range=192.168.0.100,192.168.0.200,1h --dhcp-range=2001:db8:1::,ra-stateless --enable-ra \
-    --dhcp-option=option6:dns-server,[2001:db8:1::1]
+    "--dhcp-option=option6:dns-server,[2001:db8:1::1]"
 connection() { # CARD UUID IPV6
     cat > "/etc/netplan/90-NM-$2.yaml" <<YAML
 network:
