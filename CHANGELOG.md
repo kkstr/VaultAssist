@@ -6,6 +6,7 @@ Newest first. Add an entry in the same sitting as the change.
 
 - Gatus and home-watch, with `setup/gatus.sh`. Move this entry down, with the date, once k has run it.
 - The dashboard, with `setup/dashboard.sh`. The same goes for it.
+- Automatic security updates, with `setup/auto-updates.sh`. The same goes for them.
 
 ## 2026-12-23
 
