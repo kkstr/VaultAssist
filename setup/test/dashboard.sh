@@ -42,6 +42,9 @@ copy_for_test "$work/copy"
 sed -i 's/interval: 60s/interval: 3s/; s/interval: 5m/interval: 3s/' "$work/copy/gatus/config.yaml"
 sed -i -E 's/^(        "[a-z-]+": Source\("[^"]+"), [0-9]+,/\1, 2,/' "$work/copy/dashboard/dashboard.py"
 [ "$(grep -c ', 2, ' "$work/copy/dashboard/dashboard.py")" = 5 ]
+# This machine has no thermometer.
+sed -i 's|^HEAT = .*|HEAT = "/run/heat"|' "$work/copy/dashboard/dashboard.py"
+echo 48200 | sudo tee /run/heat >/dev/null
 script=$work/copy/setup/dashboard.sh
 pihole_password=$(openssl rand -base64 32)
 echo "$pihole_password" >"$control/pihole-password"
@@ -124,6 +127,11 @@ behave pihole-api ok; sudo systemctl restart dashboard; fine_again
 echo "Uptime Kuma"
 sudo docker stop -t 1 uptime-kuma >/dev/null; case_of "Kuma down" "Uptime Kuma does not answer" unsure; sudo docker start uptime-kuma >/dev/null; fine_again
 sudo docker pause uptime-kuma >/dev/null; case_of "Kuma hangs" "Uptime Kuma (does not answer|takes too long)" unsure; sudo docker unpause uptime-kuma >/dev/null; fine_again
+
+echo "The Pi itself"
+echo 82000 | sudo tee /run/heat >/dev/null; within 20 wrong "The Pi is too hot" problem
+sudo rm /run/heat; within 20 line "This Pi" Temperature '.value == "Not known"'; fails verdict ok
+echo 48200 | sudo tee /run/heat >/dev/null; fine_again
 
 echo "home-watch"
 sudo cp -p /run/vaultassist/home-watch.json "$work/home-watch.json"
