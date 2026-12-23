@@ -217,7 +217,7 @@ except smtplib.SMTPAuthenticationError:
 except OSError as e:
     sys.exit(f"Gmail could not be reached: {e}")' 2>/dev/tty; then break; fi
     done
-    old_token() { sed -n "s/^$1=//p" "$secrets" 2>/dev/null; }
+    old_token() { sed -n "s/^$1=//p" "$secrets" 2>/dev/null || true; }
     dell=$(old_token DELL_TOKEN) pi=$(old_token PI_TOKEN)
     (
         umask 077
