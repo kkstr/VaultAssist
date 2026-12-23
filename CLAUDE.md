@@ -32,12 +32,13 @@ Everything else below is Claude's proposal.
   The modem already hands out Pi-hole, so after a rebuild run `sudo bash own-dns.sh --apply` (`setup/own-dns.sh`) and
   restart. Before Tailscale hands out Pi-hole, follow
   [the steps in VaultServer](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md).
-- Keep it light. New services belong on the Dell unless they have to work while the Dell is down.
+- Keep it light. New services belong on the Dell unless they have to work while the Dell is down. Monitoring is that case, so
+  Gatus, home-watch and the dashboard run here. k asked for the dashboard on the Pi (2026-12-24).
 - If the change isn't in this repository, it isn't finished.
 
 ## What to build, in order
 
-The layout is `setup/` for scripts, `uptime-kuma/` for the Compose file and a list of monitors and alerts, and `README.md`,
+The layout is `setup/` for scripts, `gatus/` and `home-watch/` for the checks, `uptime-kuma/` for the Compose file and a list of monitors and alerts, and `README.md`,
 `RESTORE.md`, `CHANGELOG.md` and `.env.example` (names of secrets, no values) beside this file.
 
 ### 1. Make it rebuildable
@@ -53,24 +54,32 @@ The layout is `setup/` for scripts, `uptime-kuma/` for the Compose file and a li
 - Copy the volume before the change, with the container stopped.
 - **Done when** the same monitors and alerts are there after the switch and after a restart.
 
-### 3. Watch the vault and Pi-hole
+### 3. Watch the vault, Pi-hole and the internet
 
-| Monitor | Type | Settings | Tells you |
-| --- | --- | --- | --- |
-| Dell | TCP port | `100.109.203.88`, port 22 | The Dell is off or unreachable |
-| Vault | HTTP | `http://100.109.203.88:7300/health` | PDMLite stopped although the Dell is up |
-| Pi-hole DNS | DNS | Host `example.com`, record A, resolver `192.168.0.110`, port 53 | Lookups through Pi-hole fail |
-| Pi-hole page | HTTP | `http://100.109.203.88:8080/admin/` | Pi-hole or Tailscale on the Dell is down |
-| Internet | Ping | A public address | The home connection was down. The email comes late |
-| Nightly backup | Push | Kuma makes the address | No backup finished |
+k asked for Gatus, for the new-device check and for one page over all monitoring (2026-12-24). What is checked, how often and
+when it sends an email is Claude's proposal. It is all in [gatus/config.yaml](gatus/config.yaml), and
+[gatus/README.md](gatus/README.md) explains it. `setup/gatus.sh` installs it, and has not been run on the Pi.
 
-The two Pi-hole monitors have not been tried.
+| Monitor | Where | Email |
+| --- | --- | --- |
+| Dell | TCP `192.168.0.110:22` | Yes |
+| Vault | `http://100.109.203.88:7300/health` | Yes |
+| Pi-hole DNS | `example.com` through `192.168.0.110` | Yes |
+| Pi-hole blocking | `ad.doubleclick.net` must answer `0.0.0.0` | Yes, after about 30 minutes |
+| Pi-hole page | `http://100.109.203.88:8080/admin/` | No |
+| Internet | TCP `1.1.1.1:443` | After the outage, through home-watch |
+| Modem | TCP `192.168.0.1:80` | No. It tells a modem outage from a provider's |
+| Dell health | Pushed by the Dell | Yes |
+| Nightly backup | Pushed by the Dell. Off until backups are connected | Yes |
+| New devices, Home watch | Pushed by home-watch on the Pi | Yes |
 
-- Add **Vault** once PDMLite is on the Dell. `/health` needs no key, so the Pi never needs one.
-- Add **Nightly backup** once backups are connected. The Dell calls the push address after a good backup, and Kuma alerts when the
-  call doesn't come. Treat that address as a secret, and set it up in VaultServer.
+- PDMLite runs on the Dell, and `/health` answered when asked from the Pi (2026-12-24). It needs no key. If something ever needs more
+  than that, k makes a read-only key on the Dell: `sudo pdmlite key-add NAME --read-only`.
+- **Gatus is meant to send all the emails in the end.** Until k turns Kuma off, both report a dead Dell.
+- **Uptime Kuma stays as it is** beside Gatus, with its own monitors. It is only turned off when k says so.
+- The Dell's side of Dell health and Nightly backup belongs in VaultServer.
 - PDMLite also shows backup and damage warnings on its web page. The Pi doesn't see those.
-- **Done when** stopping the vault on purpose sends a "down" email, and starting it sends an "up" one.
+- **Done when** stopping the vault on purpose sends a "triggered" email, and starting it sends a "resolved" one.
 
 ### 4. Keep a copy of Kuma's settings
 

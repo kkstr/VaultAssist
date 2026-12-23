@@ -60,7 +60,7 @@ for name in dell vault pi-hole-dns pi-hole-blocking pi-hole-page internet modem 
 [ "$(sudo docker image inspect -f '{{.Architecture}}' "$(sudo docker inspect -f '{{.Image}}' gatus)")" = arm64 ]
 sudo ss -Hltnp 'sport = :3002' | awk '{print $4}' | sort | paste -sd' ' | tee "$work/ports"
 [ "$(cat "$work/ports")" = "$(printf '%s\n' "$tail:3002" 127.0.0.1:3002 "$home:3002" | sort | paste -sd' ')" ]
-sudo docker top gatus -o uid,rss,args
+sudo docker top gatus -o pid,uid,rss,args
 
 step "Nothing secret is in the output, the process list or Gatus's log"
 sudo cat /etc/vaultassist/pi-token >"$work/token"
