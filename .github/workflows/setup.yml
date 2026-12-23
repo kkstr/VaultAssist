@@ -16,3 +16,11 @@ jobs:
       - run: docker build -q -t pi setup/test
       - run: docker run -d --name pi --privileged --network none -v "$PWD/setup:/setup:ro" pi
       - run: sleep 5; docker exec pi bash /setup/test/own-dns.sh
+
+  gatus:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -qy expect iptables iproute2 >/dev/null
+      - run: bash setup/test/gatus.sh

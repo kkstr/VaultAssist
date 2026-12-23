@@ -1,0 +1,167 @@
+#!/usr/bin/python3
+"""Stand-ins for the Dell, Pi-hole, the modem, the internet and Gmail. Only for GitHub Actions: see gatus.sh here.
+
+Each one looks at its file in CONTROL for how to behave now: ok (or no file), slow, nonsense, or a word of its own.
+Being down is done with the firewall, by the test itself. The login of the made-up mail server is made by the test.
+"""
+import base64
+import os
+import socket
+import socketserver
+import ssl
+import struct
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+CONTROL = sys.argv[1]
+
+
+def mode(name):
+    try:
+        with open(f"{CONTROL}/{name}") as f:
+            return f.read().strip()
+    except FileNotFoundError:
+        return "ok"
+
+
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 100
+
+
+class Tcp(socketserver.BaseRequestHandler):
+    def handle(self):
+        self.request.settimeout(5)
+        try:
+            self.request.recv(100)
+        except OSError:
+            pass
+
+
+class Dns(socketserver.BaseRequestHandler):
+    def handle(self):
+        packet, sock = self.request
+        end = packet.index(b"\0", 12) + 5
+        blocked = b"doubleclick" in packet and mode("blocking") == "ok"
+        behaviour = mode("dns")
+        if behaviour == "slow":
+            time.sleep(8)
+        if behaviour == "nonsense":
+            sock.sendto(b"nonsense", self.client_address)
+            return
+        answer = socket.inet_aton("0.0.0.0" if blocked else "192.0.2.80")
+        reply = packet[:2] + b"\x81\x80\0\1\0\1\0\0\0\0" + packet[12:end] + b"\xc0\x0c\0\1\0\1" + struct.pack("!IH", 2, 4) + answer
+        sock.sendto(reply, self.client_address)
+
+
+class Udp(socketserver.ThreadingUDPServer):
+    daemon_threads = True
+
+
+class Http(BaseHTTPRequestHandler):
+    name = "modem"
+
+    def log_message(self, *_):
+        pass
+
+    def send(self, text, status=200, kind="text/plain"):
+        self.send_response(status)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(text)))
+        self.end_headers()
+        self.wfile.write(text.encode())
+
+    def do_GET(self):
+        behaviour = mode(self.name)
+        if behaviour == "slow":
+            time.sleep(20)
+        if behaviour == "nonsense":
+            self.send("<<nonsense>>")
+        elif behaviour == "error":
+            self.send('{"error": "the vault could not be opened"}', 500)
+        else:
+            self.answer()
+
+    def answer(self):
+        self.send("the modem's page")
+
+
+class Vault(Http):
+    name = "vault"
+
+    def answer(self):
+        self.send("ok" if self.path == "/health" else "no", 200 if self.path == "/health" else 404)
+
+
+class PiHole(Http):
+    name = "pihole-page"
+
+    def answer(self):
+        self.send("the admin page")
+
+
+class Mail(socketserver.StreamRequestHandler):
+    """Just enough of a mail server, over TLS. It wants the login that the test made up."""
+
+    timeout = 30
+
+    def say(self, text):
+        self.wfile.write(text.encode() + b"\r\n")
+
+    def handle(self):
+        with open(f"{CONTROL}/login") as f:
+            user, password = f.read().split()
+        good = base64.b64encode(f"\0{user}\0{password}".encode()).decode()
+        signed_in = False
+        self.say("220 stand-in")
+        while line := self.rfile.readline().decode(errors="replace").strip():
+            word = line.split()[0].upper()
+            if word == "EHLO":
+                self.say("250-stand-in\r\n250 AUTH PLAIN")
+            elif word == "AUTH":
+                signed_in = line.split()[-1] == good and mode("mail") != "refuse"
+                self.say("235 welcome" if signed_in else "535 wrong login")
+            elif word == "DATA" and signed_in:
+                self.say("354 go on")
+                text = b""
+                while not text.endswith(b"\r\n.\r\n"):
+                    text += self.rfile.readline()
+                with open(f"{CONTROL}/mail-{time.time_ns()}", "wb") as f:
+                    f.write(text)
+                self.say("250 taken")
+            elif word == "QUIT":
+                self.say("221 bye")
+                return
+            else:
+                self.say("250 fine" if signed_in or word in ("NOOP", "RSET", "HELO") else "530 sign in first")
+
+
+class MailServer(Server):
+    def get_request(self):
+        connection, address = super().get_request()
+        connection.settimeout(10)
+        return self.tls.wrap_socket(connection, server_side=True), address
+
+    def handle_error(self, *_):
+        pass
+
+
+def start(server):
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+start(Server(("192.168.0.110", 22), Tcp))
+start(Server(("1.1.1.1", 443), Tcp))
+start(Udp(("192.168.0.110", 53), Dns))
+start(ThreadingHTTPServer(("192.168.0.1", 80), Http))
+start(ThreadingHTTPServer(("100.109.203.88", 7300), Vault))
+start(ThreadingHTTPServer(("100.109.203.88", 8080), PiHole))
+mail = MailServer(("203.0.113.25", 465), Mail)
+mail.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+mail.tls.load_cert_chain(f"{CONTROL}/mail.crt", f"{CONTROL}/mail.key")
+start(mail)
+print("ready", flush=True)
+threading.Event().wait()

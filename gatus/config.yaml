@@ -1,0 +1,171 @@
+# Everything Gatus watches, and when it sends an email. After a change: sudo bash setup/gatus.sh --apply
+# ${...} comes from /etc/vaultassist/gatus.env, which setup/gatus.sh makes.
+#
+# What Gatus v5.38.0 does, read from its source:
+# - An email that can't be sent is tried again at every later check, for as long as that check still fails. So if the Dell
+#   and the internet are both down, the Dell's email arrives once the internet is back.
+# - A check that recovers before its email could be sent sends nothing. An internet outage is always like that. So
+#   "Internet" has no email of its own, and home-watch reports the outage afterwards, through "Internet outage".
+# - An "it works again" email is tried only once.
+# - The text sent along with a push ("error") is shown on the page and is not in the email.
+
+# In memory only, to spare the SD card. A restart of Gatus forgets its history, and sends the email again for something
+# that is still down. home-watch keeps the list of internet outages.
+storage:
+  type: memory
+
+# Checks that wait for something slow don't hold up the others.
+concurrency: 5
+
+ui:
+  title: Gatus on the Pi
+  header: Gatus on the Pi
+
+alerting:
+  email:
+    from: "${GMAIL_ADDRESS}"
+    username: "${GMAIL_ADDRESS}"
+    password: "${GMAIL_APP_PASSWORD}"
+    host: smtp.gmail.com
+    port: 465
+    to: "${ALERT_TO}"
+    default-alert:
+      send-on-resolved: true
+      failure-threshold: 3
+      success-threshold: 2
+
+endpoints:
+  # The home address, so that Tailscale isn't needed to know whether the Dell is up.
+  - name: Dell
+    url: tcp://192.168.0.110:22
+    interval: 60s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: email
+        description: The Dell does not answer on the home network. Names in the house depend on it.
+
+  - name: Vault
+    url: http://100.109.203.88:7300/health
+    interval: 60s
+    conditions:
+      - "[STATUS] == 200"
+      - "[BODY] == ok"
+    alerts:
+      - type: email
+        description: The vault does not answer over Tailscale. If there is no email about the Dell, PDMLite or Tailscale stopped.
+
+  - name: Pi-hole DNS
+    url: 192.168.0.110
+    interval: 60s
+    dns:
+      query-name: example.com
+      query-type: A
+    conditions:
+      - "[DNS_RCODE] == NOERROR"
+      - "[BODY] == pat(*.*.*.*)"
+      - "[BODY] != 0.0.0.0"
+    alerts:
+      - type: email
+        description: Pi-hole does not answer lookups, so the house has no names. The way around it is in VaultServer, services/pihole/README.md.
+
+  # Slow on purpose: about 30 minutes, so that switching blocking off for a moment sends nothing.
+  - name: Pi-hole blocking
+    url: 192.168.0.110
+    interval: 5m
+    dns:
+      query-name: ad.doubleclick.net
+      query-type: A
+    conditions:
+      - "[BODY] == 0.0.0.0"
+    alerts:
+      - type: email
+        failure-threshold: 6
+        success-threshold: 1
+        description: Pi-hole has not blocked a known ad name for about half an hour.
+
+  # The next three send no email. They are on the page and on the dashboard.
+  - name: Pi-hole page
+    url: http://100.109.203.88:8080/admin/
+    interval: 5m
+    conditions:
+      - "[STATUS] == 200"
+
+  - name: Internet
+    url: tcp://1.1.1.1:443
+    interval: 60s
+    conditions:
+      - "[CONNECTED] == true"
+
+  # Internet down and modem up: the provider or the line. Both down: the modem, or the Pi's own connection.
+  - name: Modem
+    url: tcp://192.168.0.1:80
+    interval: 60s
+    conditions:
+      - "[CONNECTED] == true"
+
+# Pushed from elsewhere. One failure is enough for an email, because whoever pushes has already judged.
+# If nothing arrives within "interval", that counts as a failure too.
+external-endpoints:
+  # The Dell pushes every 5 minutes.
+  - name: Dell health
+    token: "${DELL_TOKEN}"
+    heartbeat:
+      interval: 20m
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        description: The Dell reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
+
+  # NOT CONNECTED YET. When backups are, change "false" to "true".
+  # The Dell pushes every hour whether the last good backup is recent enough. A push that got lost then does no harm.
+  - name: Nightly backup
+    enabled: false
+    token: "${DELL_TOKEN}"
+    heartbeat:
+      interval: 3h
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        description: The last good backup of the vault is too old, or the Dell has not said anything about it for 3 hours.
+
+  # The rest is pushed by home-watch, on the Pi itself.
+  - name: Home watch
+    token: "${PI_TOKEN}"
+    heartbeat:
+      interval: 30m
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        description: home-watch on the Pi has not finished for 30 minutes, so new devices and internet outages go unnoticed. Look with sudo journalctl -u home-watch
+
+  - name: New devices
+    token: "${PI_TOKEN}"
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        send-on-resolved: false
+        description: A device that was not seen before is on the home network. To see and accept it, on the Pi, sudo home-watch
+
+  - name: Internet outage
+    token: "${PI_TOKEN}"
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        send-on-resolved: false
+        description: The internet was down and is back. When, how long, and whether the modem was down too, on the Pi, sudo home-watch
+
+  # Only for setup/gatus.sh --test-email.
+  - name: Test
+    token: "${PI_TOKEN}"
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        send-on-resolved: false
+        description: This is only a test. Emails from Gatus on the Pi arrive.

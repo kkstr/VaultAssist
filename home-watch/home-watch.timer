@@ -1,0 +1,11 @@
+# Installed by setup/gatus.sh.
+[Unit]
+Description=Look for new devices and past internet outages every 5 minutes
+
+[Timer]
+OnActiveSec=1min
+OnBootSec=2min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

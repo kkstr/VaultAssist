@@ -3,6 +3,13 @@
 How k's Raspberry Pi, `raspi`, is set up. It watches k's other machines and sends an email when something stops. The plan,
 and what k has decided, are in [CLAUDE.md](CLAUDE.md).
 
+| | |
+| --- | --- |
+| [gatus/](gatus/README.md) | Gatus and home-watch: what is checked, the emails, new devices, and how to install them. Not installed yet |
+| [setup/](setup) | Scripts that k runs with `sudo`. Without `--apply` they only check |
+| [CHANGELOG.md](CHANGELOG.md) | What changed on the Pi |
+| [.env.example](.env.example) | Names of the secrets |
+
 ## The Pi as last seen (2026-12-24)
 
 Seen on the machine, read-only and without `sudo`, except where it says otherwise. VaultServer's `setup/record-machine.sh`
@@ -22,6 +29,7 @@ prints most of it again. From this folder, with VaultServer cloned beside it, in
 | Claude Code | 2.1.357, installed for `krist` |
 | Uptime Kuma | From k's messages: version 2 in Docker, at `http://raspi:3001`, with data in the Docker volume `uptime-kuma` |
 | Alerts | From k's messages: email through Gmail with an app password. k's test email arrived |
+| Containers | The kernel starts with `cgroup_disable=memory`, so memory limits for containers do nothing |
 | Monitor | The Dell, TCP port 22 on `100.109.203.88`, as suggested to k. Not confirmed |
 
 `setup/own-dns.sh` was applied on 2026-12-23. After a restart, Gmail's mail server was reachable, and Uptime Kuma and

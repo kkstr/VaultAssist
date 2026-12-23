@@ -1,0 +1,47 @@
+# Gatus on the Pi. setup/gatus.sh copies this folder to /etc/vaultassist/gatus and starts it there. See README.md in this folder.
+name: gatus
+
+services:
+  gatus:
+    # Pinned by digest, which covers arm64. To update, change both the version and the digest: see README.md.
+    image: ghcr.io/twin/gatus:v5.38.0@sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+    container_name: gatus
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Only on these addresses, never on all of them, because Docker's ports bypass a firewall. The same two are in
+    # setup/gatus.sh. 127.0.0.1 is for home-watch and the dashboard, on the Pi itself.
+    ports:
+      - "127.0.0.1:3002:8080"
+      - "${PI_HOME_ADDRESS:-192.168.0.221}:3002:8080"
+      - "${PI_TAILSCALE_ADDRESS:-100.98.174.6}:3002:8080"
+    # Quad9, so that the mail server is found without Pi-hole or Tailscale.
+    dns:
+      - 9.9.9.9
+      - 149.112.112.112
+    env_file:
+      # Made by setup/gatus.sh, readable by root only, never in Git. "raw" keeps a $ in a value as it is.
+      - path: /etc/vaultassist/gatus.env
+        format: raw
+    environment:
+      # Without this, every check writes a line to the SD card.
+      GATUS_LOG_LEVEL: WARN
+      GOMEMLIMIT: 96MiB
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+    cpus: 0.5
+    pids_limit: 100
+    # The Pi's kernel starts with memory limits for containers off, and Docker then ignores mem_limit.
+    # The limit under ulimits works either way.
+    mem_limit: 256m
+    ulimits:
+      data: 268435456
+    logging:
+      driver: json-file
+      options:
+        max-size: 1m
+        max-file: "2"
