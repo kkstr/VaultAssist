@@ -21,7 +21,7 @@ behave() { echo "$2" >"$control/$1"; } # STAND-IN MODE
 # Down as a dead machine is: no answer at all.
 down() { world iptables -I INPUT -d "$1" -p "$2" --dport "$3" -j DROP; }
 up() { world iptables -D INPUT -d "$1" -p "$2" --dport "$3" -j DROP; }
-mails() { grep -lE "^Subject: $1\s*$" "$control"/mail-[0-9]* 2>/dev/null | wc -l; } # SUBJECT
+mails() { { grep -lE "^Subject: $1\s*$" "$control"/mail-[0-9]* 2>/dev/null || true; } | wc -l; } # SUBJECT
 mailed() { [ "$(mails "$1")" = "$2" ]; }                                             # SUBJECT COUNT
 join() { # NAME ADDRESS MAC: another device comes home
     sudo ip netns add "$1"
