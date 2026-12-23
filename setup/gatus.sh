@@ -195,8 +195,11 @@ if [ "$ask" = yes ]; then
     while true; do
         say "Gmail address that sends the alerts: "
         IFS= read -r mail </dev/tty
+        # Off before a prompt is shown, so that nothing pasted straight after it can appear.
+        stty -echo </dev/tty
         say "Its app password (16 letters, from Dashlane; it is not shown): "
-        IFS= read -rs password </dev/tty
+        IFS= read -r password </dev/tty
+        stty echo </dev/tty
         echo >/dev/tty
         password=${password// /}
         say "Address that gets the alerts (Enter for the same one): "
