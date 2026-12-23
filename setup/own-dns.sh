@@ -31,7 +31,9 @@ done
 [ "${#ids[@]}" -gt 0 ] || fail "neither eth0 nor wlan0 is connected"
 
 setting() { nmcli -g "$2" connection show "$1"; }
-in_use() { nmcli -g IP4.DNS,IP6.DNS device show "$1" | tr '|' '\n' | tr -d ' \\' | sed '/^$/d' | sort | paste -sd, -; }
+in_use() { # DEVICE FIELDS
+    nmcli -g "${2-IP4.DNS,IP6.DNS}" device show "$1" | tr '|' '\n' | tr -d ' \\' | sed '/^$/d' | sort | paste -sd, -
+}
 wanted=$(tr ',' '\n' <<<"$servers" | sort | paste -sd, -)
 saved_right() {
     [ "$(setting "$1" ipv4.dns | tr -d ' ')" = "$servers" ] &&
@@ -44,7 +46,13 @@ check() {
     local i
     for i in "${!ids[@]}"; do
         result "$(yes_if saved_right "${ids[i]}")" "${devices[i]} is set to use only $servers"
-        result "$(yes_if test "$(in_use "${devices[i]}")" = "$wanted")" "and does so now (it has $(in_use "${devices[i]}"))"
+        # The router's IPv6 server stays on a connection that is up, until it is made again. So right after the change
+        # only IPv4 is judged, and the check after the restart judges both.
+        if [ "$mode" = apply ]; then
+            result "$(yes_if test "$(in_use "${devices[i]}" IP4.DNS)" = "$wanted")" "and does so now for IPv4 (it has $(in_use "${devices[i]}"))"
+        else
+            result "$(yes_if test "$(in_use "${devices[i]}")" = "$wanted")" "and does so now (it has $(in_use "${devices[i]}"))"
+        fi
     done
     result "$(yes_if getent ahosts "$name")" "$name resolves"
 }
@@ -88,4 +96,4 @@ sleep 5
 check
 [ "$problems" -eq 0 ] || exit 1
 trap - EXIT
-echo "Done. Restart the Pi, so that Tailscale takes over the new servers too: sudo reboot"
+echo "Done. Restart the Pi, so that Tailscale takes over the new servers, and the router's IPv6 one goes: sudo reboot"

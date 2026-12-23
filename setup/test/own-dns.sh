@@ -40,19 +40,57 @@ YAML
 }
 connection eth0 75a1216a-9d1a-30cd-8aca-ace5526ec021 '      dhcp6: true'
 connection wlan0 4a452ab9-ee31-3e2a-889b-7df0b034bce7 '      link-local: []'
+# Docker lays its own file over this one, and NetworkManager then can't replace it.
+umount /etc/resolv.conf
+restart_network() { # What a restart of the machine does to the connections.
+    systemctl stop NetworkManager
+    for card in eth0 wlan0; do ip link set "$card" down; ip address flush dev "$card"; done
+    rm -f /etc/resolv.conf
+    systemctl start NetworkManager
+    for _ in $(seq 30); do
+        if [ "$(nmcli -g IP4.DNS device show eth0)" ] && [ "$(nmcli -g IP4.DNS device show wlan0)" ] &&
+            ip -6 address show dev eth0 scope global | grep -q inet6; then break; fi
+        sleep 1
+    done
+    sleep 2
+}
+state() { for c in eth0 wlan0; do nmcli -g GENERAL.CONNECTION,IP4.DNS,IP6.DNS device show "$c"; done; cat /etc/resolv.conf; }
 netplan generate
-systemctl restart NetworkManager
-for _ in $(seq 30); do
-    if [ "$(nmcli -g IP4.DNS device show eth0)" ] && [ "$(nmcli -g IP4.DNS device show wlan0)" ] && [ "$(nmcli -g IP6.DNS device show eth0)" ]; then break; fi
-    sleep 1
-done
+ls -l /run/NetworkManager/system-connections
+restart_network
 nmcli device
-state() { for c in eth0 wlan0; do nmcli -g GENERAL.CONNECTION,IP4.DNS,IP6.DNS device show $c; nmcli -g ipv4.dns,ipv4.ignore-auto-dns,ipv6.method,ipv6.ignore-auto-dns connection show "$(nmcli -g GENERAL.CON-UUID device show $c)"; done; }
 state
+# As on the Pi: stored by netplan, and only the wired one has IPv6.
+[ "$(nmcli -g GENERAL.CONNECTION device show eth0)" = netplan-eth0 ]
+[ "$(nmcli -g GENERAL.CONNECTION device show wlan0)" = netplan-wlan0 ]
+[ "$(nmcli -g IP6.DNS device show eth0)" ]
+grep -q '^nameserver 192.168.0.1$' /etc/resolv.conf
 
-step "Check, then apply"
+step "Checking changes nothing"
+before=$(state)
 status=0; bash "$script" || status=$?
 [ "$status" = 3 ]
-bash -x "$script" --apply || { echo "APPLY FAILED: $?"; state; cat /etc/netplan/*; journalctl -u NetworkManager --no-pager | tail -40; exit 1; }
+[ "$(state)" = "$before" ]
+
+step "Apply, twice"
+bash "$script" --apply
+bash "$script" --apply
+state
+
+step "After a restart it uses its own servers and nothing of the router's"
+restart_network
 state
 bash "$script"
+[ "$(grep -c '^nameserver' /etc/resolv.conf)" = 2 ]
+if grep -E '^nameserver (192|2001)' /etc/resolv.conf; then exit 1; fi
+
+step "Servers that don't know the name: refused, and the old settings come back"
+bash "$script" --undo
+restart_network
+[ "$(state)" = "$before" ]
+sed 's/^name=.*/name=nothing.invalid/' "$script" > /tmp/broken.sh
+if bash /tmp/broken.sh --apply; then exit 1; fi
+restart_network
+[ "$(state)" = "$before" ]
+
+echo; echo "ALL PASSED"
