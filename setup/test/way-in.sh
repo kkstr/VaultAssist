@@ -27,8 +27,9 @@ until_true() { # SECONDS COMMAND...
 in_ns() { sudo ip netns exec "$@"; }
 away() { in_ns away "$work/bin/tailscale" --socket="$work/away.sock" "$@"; }
 headscale() { sudo "$work/bin/headscale" -c "$work/headscale.yaml" "$@"; }
-reaches() { in_ns away ping -c1 -W2 "$1"; }
-page() { in_ns away curl -fsS --max-time 5 "http://192.168.0.1/"; }
+# Three tries, because Tailscale reopens its sockets now and then when there is no internet, as here, and drops a packet.
+reaches() { in_ns away ping -c3 -i0.5 -W2 "$1"; }
+page() { in_ns away curl -fsS --max-time 5 --retry 5 --retry-all-errors "http://192.168.0.1/"; }
 # Every Tailscale setting but the offered route.
 others() { sudo tailscale get --json | python3 -c 'import json, sys; v = json.load(sys.stdin); v.pop("advertise-routes"); print(json.dumps(v, sort_keys=True))'; }
 offered() { sudo tailscale get --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["advertise-routes"])'; }
