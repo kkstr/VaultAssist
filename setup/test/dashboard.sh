@@ -1,6 +1,7 @@
 #!/bin/bash
 # Tests setup/dashboard.sh and dashboard/ by running them, with the real Gatus, Uptime Kuma and Pi-hole and with stand-ins
 # that misbehave, and looks at the page in a real browser. Only for GitHub Actions. Screenshots go to the folder SHOTS.
+# dashboard.sh sources | keys: two halves, so that they can run side by side.
 # shellcheck disable=SC2024 # The output files are meant to belong to the user who runs the test.
 set -Eeuo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -8,6 +9,8 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$here/world.sh"
 trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2; curl -s "http://$home/status.json" | jq . | head -150; sudo journalctl -u dashboard --no-pager -o cat | tail -30; sudo docker logs --tail 10 gatus' ERR
 SHOTS=${SHOTS:-$(mktemp -d)}
+part=$1 # "sources": everything that can go wrong with them. "keys": other keys, a real Pi-hole, and removing it.
+echo 'max-time = 15' >~/.curlrc
 work=$(mktemp -d)
 page=http://$home
 
@@ -84,6 +87,7 @@ line Backups "Nightly backup" '.value == "Not connected yet" and .state == "plai
 is '[.cards[].lines[] | select(.age == null)] | length == 1' # Every value has its age, except "Not connected yet".
 look all-good
 
+if [ "$part" = sources ]; then
 step "Each source down, slow or talking nonsense. The page stays quick and the others stay"
 case_of() { # NAME TEXT STATE
     within 60 wrong "$2" "$3"
@@ -221,6 +225,7 @@ step "The page when the Pi goes away under it"
 node "$here/dashboard-look.mjs" "$page" "$SHOTS" pi-gone --lose "sudo systemctl stop dashboard.service dashboard.socket"
 sudo systemctl start dashboard.socket dashboard.service
 
+else
 step "Again: nothing is asked. New keys: Kuma with something down"
 sudo setsid bash "$script" --apply </dev/null
 fine_again
@@ -274,5 +279,6 @@ curl -fs -o /dev/null http://127.0.0.1:3001/
 sudo bash "$script" --undo
 sudo systemctl start home-watch.timer
 sudo bash "$work/copy/setup/gatus.sh"
+fi
 
 echo; echo "ALL PASSED"
