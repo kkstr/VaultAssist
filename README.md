@@ -8,6 +8,7 @@ and what k has decided, are in [CLAUDE.md](CLAUDE.md).
 | [gatus/](gatus/README.md) | Gatus and home-watch: what is checked, the emails, new devices, and how to install them. Not installed yet |
 | [dashboard/](dashboard/README.md) | One page over all monitoring, at `http://raspi`. Not installed yet |
 | [setup/](setup) | Scripts that k runs with `sudo`. Without `--apply` they only check |
+| [RESTORE.md](RESTORE.md) | How to rebuild the Pi from a blank SD card. Never tried as a whole |
 | [CHANGELOG.md](CHANGELOG.md) | What changed on the Pi |
 | [.env.example](.env.example) | Names of the secrets |
 
@@ -26,7 +27,7 @@ prints most of it again. From this folder, with VaultServer cloned beside it, in
 | Its own DNS | Quad9 on both connections, set by `setup/own-dns.sh`. Tailscale handles lookups and passes them on to the system's, because the Tailscale account has no DNS server set |
 | SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf` |
 | Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
-| Updates | Automatic security updates are **off**. None waiting on 2026-12-23 |
+| Updates | Automatic security updates are **off** until k runs `setup/auto-updates.sh`. None waiting on 2026-12-23 |
 | Claude Code | 2.1.357, installed for `krist` |
 | Uptime Kuma | From k's messages: version 2 in Docker, at `http://raspi:3001`, with data in the Docker volume `uptime-kuma` |
 | Alerts | From k's messages: email through Gmail with an app password. k's test email arrived |

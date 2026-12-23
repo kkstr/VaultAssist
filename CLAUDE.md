@@ -10,7 +10,7 @@ loaded from the folder above. It has the rules for every machine, and how the Pi
 a backup go on it.
 
 **Current stage (2026-12-24):** k set up the Pi by hand, and its monitoring works. The one script from here that has been run
-on it is `setup/own-dns.sh`. [README.md](README.md) records the machine. There is no rebuild guide yet.
+on it is `setup/own-dns.sh`. [README.md](README.md) records the machine. [RESTORE.md](RESTORE.md) is the rebuild guide, not tried yet.
 
 ## What k has decided
 
@@ -53,8 +53,10 @@ The layout is `setup/` for scripts, `gatus/` and `home-watch/` for the checks, `
 
 ### 1. Make it rebuildable
 
-- Turn on automatic security updates, as on the Dell. k runs it, because it needs `sudo`.
-- Write `setup/` scripts that are safe to run twice, and `RESTORE.md`. Say in `RESTORE.md` which steps have been tried.
+- `setup/auto-updates.sh` turns on Debian's security updates (proposed). k runs it, and it has not been run on the Pi. It never restarts
+  the Pi, and it leaves Docker, Tailscale and Raspberry Pi's own packages alone, because updating Docker restarts the monitoring. Those come
+  with `sudo apt update && sudo apt full-upgrade`, which k runs now and then, followed by a restart.
+- [RESTORE.md](RESTORE.md) is the rebuild guide. It has never been followed. It says which steps have been tried.
 - **Done when** someone could rebuild the Pi from this repository and Dashlane alone.
 
 ### 2. Put Uptime Kuma in a Compose file

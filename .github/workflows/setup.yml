@@ -41,3 +41,12 @@ jobs:
         with:
           name: screenshots-of-test-data
           path: shots
+
+  auto-updates:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -t pi setup/test
+      - run: docker run -d --name pi --privileged -v "$PWD/setup:/setup:ro" pi
+      - run: sleep 5; docker exec pi bash /setup/test/auto-updates.sh
