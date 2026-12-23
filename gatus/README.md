@@ -26,20 +26,36 @@ than two. Once a real Gatus email about the Dell has arrived, pause Kuma's monit
 
 ## Install
 
-First make a new app password for Gatus in the Google account and save it in Dashlane. Then, in PowerShell on the main PC:
+First make a new app password for Gatus in the Google account and save it in Dashlane.
+
+Copy the files, in PowerShell on the main PC. The first time only, the folder has to be there: log in to the Pi and run
+`mkdir -p ~/VaultAssist`.
 
 ```powershell
 cd C:\Users\krist\Documents\VSC\VaultAssist
 git pull
-ssh krist@raspi "mkdir -p VaultAssist"
 scp -r setup gatus home-watch krist@raspi:VaultAssist/
-ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh --apply"
-ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh --test-email"
 ```
 
-It asks for the `sudo` password, the Gmail address, the app password (not shown) and where the emails go. It signs in to Gmail
-once to check them. Without `--apply` it only checks. The same commands update it later and ask nothing. `--undo` removes
-everything except the list of known devices.
+Then log in to the Pi (`ssh krist@raspi`) and run:
+
+```bash
+sudo bash ~/VaultAssist/setup/gatus.sh --apply
+sudo bash ~/VaultAssist/setup/gatus.sh --test-email
+```
+
+It asks for the `sudo` password, the Gmail address, the app password (not shown) and where the emails go. An address that
+differs from the sender's is shown back and has to be confirmed. It signs in to Gmail once to check the login. The test email
+also says on the terminal which address it went to. Without `--apply` it only checks. The same commands update it later and
+ask nothing.
+
+### Undo
+
+Only to take it away again. On the Pi, this removes everything except the list of known devices:
+
+```bash
+sudo bash ~/VaultAssist/setup/gatus.sh --undo
+```
 
 It also sets `net.ipv4.ip_nonlocal_bind=1`, as on the Dell. Without it, Gatus would stay down if Docker starts before Tailscale
 has its address. The setting lets any program on the Pi open a port on an address that isn't there yet.
@@ -114,17 +130,21 @@ Authorization: Bearer <token>
 ```
 
 It answers 200, or 401 for a wrong token. `error` is URL-encoded, at most 100 characters, and shows on the pages, so it must hold no
-file names or anything private. Both use the same token, which can do nothing else. To see it, for pasting into the Dell's script:
+file names or anything private. Both use the same token, which can do nothing else. To see it, for pasting into the Dell's script, log in to the Pi and run:
 
-```powershell
-ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh --show-dell-token"
+```bash
+sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token
 ```
 
 Until the Dell pushes, expect one email about Dell health 20 minutes after installing. To switch the backup check on, change
 `enabled: false` to `true` in `config.yaml` and install again.
 
-**If the test email doesn't arrive,** look in Gmail's Sent folder at the address it went to. The script checks the sender's address
-and password, but can't notice a mistyped receiver. Enter them again with `--apply --new-mail`.
+**If the test email doesn't arrive,** check the address that `--test-email` says it went to, or look in Gmail's Sent folder. The
+script checks the sender's address and password, but not that the receiver exists. To enter them again, on the Pi:
+
+```bash
+sudo bash ~/VaultAssist/setup/gatus.sh --apply --new-mail
+```
 
 ## Updating Gatus
 

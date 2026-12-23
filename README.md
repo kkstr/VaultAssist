@@ -7,7 +7,7 @@ and what k has decided, are in [CLAUDE.md](CLAUDE.md).
 | --- | --- |
 | [gatus/](gatus/README.md) | Gatus and home-watch: what is checked, the emails, new devices, and how to install them. On the Pi since 2026-12-24 |
 | [dashboard/](dashboard/README.md) | One page over all monitoring, at `http://raspi`. On the Pi since 2026-12-24 |
-| [setup/](setup) | Scripts that k runs with `sudo`. Without `--apply` they only check |
+| [setup/](setup) | Scripts that k runs with `sudo`, logged in to the Pi (`ssh krist@raspi`): `sudo bash ~/VaultAssist/setup/NAME.sh`. Without `--apply` they only check |
 | [RESTORE.md](RESTORE.md) | How to rebuild the Pi from a blank SD card. Never tried as a whole |
 | [CHANGELOG.md](CHANGELOG.md) | What changed on the Pi |
 | [.env.example](.env.example) | Names of the secrets |
@@ -15,8 +15,19 @@ and what k has decided, are in [CLAUDE.md](CLAUDE.md).
 ## The Pi as last seen (2026-12-24)
 
 Seen on the machine, read-only and without `sudo`, except where it says otherwise. VaultServer's `setup/record-machine.sh`
-prints most of it again. From this folder, with VaultServer cloned beside it, in Git Bash:
-`ssh krist@raspi bash -s < ../VaultServer/setup/record-machine.sh`. Check it before relying on it.
+prints most of it again. Check it before relying on it.
+
+To run that script, copy it in PowerShell on the main PC, from this folder, with VaultServer cloned beside it:
+
+```powershell
+scp ..\VaultServer\setup\record-machine.sh krist@raspi:
+```
+
+Then log in to the Pi (`ssh krist@raspi`) and run:
+
+```bash
+bash ~/record-machine.sh
+```
 
 | | |
 | --- | --- |

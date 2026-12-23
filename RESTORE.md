@@ -49,15 +49,31 @@ new address in `gatus/compose.yaml`, `setup/gatus.sh`, `dashboard/dashboard.sock
 
 ## 3. Its own DNS, and updates
 
-Do this before relying on alerts: the modem hands out Pi-hole, and the Pi must not depend on it. In PowerShell on the main PC:
+Do this before relying on alerts: the modem hands out Pi-hole, and the Pi must not depend on it. On the Pi:
+
+```bash
+mkdir -p ~/VaultAssist
+```
+
+Copy the files, in PowerShell on the main PC:
 
 ```powershell
 cd C:\Users\krist\Documents\VSC\VaultAssist
 git pull
-ssh krist@raspi "mkdir -p VaultAssist"
 scp -r setup gatus home-watch dashboard krist@raspi:VaultAssist/
-ssh -t krist@raspi "sudo bash VaultAssist/setup/own-dns.sh --apply && sudo reboot"
-ssh -t krist@raspi "bash VaultAssist/setup/own-dns.sh; sudo bash VaultAssist/setup/auto-updates.sh --apply"
+```
+
+On the Pi:
+
+```bash
+sudo bash ~/VaultAssist/setup/own-dns.sh --apply && sudo reboot
+```
+
+Wait a minute, log in to the Pi again, and run:
+
+```bash
+bash ~/VaultAssist/setup/own-dns.sh
+sudo bash ~/VaultAssist/setup/auto-updates.sh --apply
 ```
 
 ## 4. Docker
@@ -78,23 +94,40 @@ port 22. Send a test email.
 
 ## 6. Gatus, home-watch and the dashboard
 
-```powershell
-ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh --apply"
-ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh --test-email"
-ssh -t krist@raspi "sudo bash VaultAssist/setup/dashboard.sh --apply"
-ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh --show-dell-token"
+Log in to the Pi (`ssh krist@raspi`) and run:
+
+```bash
+sudo bash ~/VaultAssist/setup/gatus.sh --apply
+sudo bash ~/VaultAssist/setup/gatus.sh --test-email
+sudo bash ~/VaultAssist/setup/dashboard.sh --apply
+sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token
 ```
 
 Give the Dell the new token, as VaultServer describes. The dashboard asks for two keys: see [dashboard/README.md](dashboard/README.md).
 
 ## 7. Check
 
-```powershell
-ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh; sudo bash VaultAssist/setup/dashboard.sh; sudo bash VaultAssist/setup/auto-updates.sh"
+On the Pi:
+
+```bash
+sudo bash ~/VaultAssist/setup/gatus.sh
+sudo bash ~/VaultAssist/setup/dashboard.sh
+sudo bash ~/VaultAssist/setup/auto-updates.sh
 ```
 
 Restart the Pi once and run it again. Then stop the vault for five minutes on purpose and see that the email comes.
 Record the date in [CHANGELOG.md](CHANGELOG.md).
+
+## Undo
+
+Not part of a rebuild. Each script takes back what it did. On the Pi, only the line that is wanted:
+
+```bash
+sudo bash ~/VaultAssist/setup/dashboard.sh --undo
+sudo bash ~/VaultAssist/setup/gatus.sh --undo
+sudo bash ~/VaultAssist/setup/auto-updates.sh --undo
+sudo bash ~/VaultAssist/setup/own-dns.sh --undo
+```
 
 ## What has been tried
 

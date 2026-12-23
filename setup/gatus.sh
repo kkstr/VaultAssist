@@ -1,12 +1,12 @@
 #!/bin/bash
 # Installs or updates Gatus (gatus/) and home-watch (home-watch/) on the Pi, and checks that they work. It is safe to run twice.
-#
-#   sudo bash gatus.sh                     check only, changes nothing (the default)
-#   sudo bash gatus.sh --apply             install, or bring up to date
-#   sudo bash gatus.sh --apply --new-mail  the same, and ask for the Gmail address and app password again
-#   sudo bash gatus.sh --test-email        have Gatus send one test email
-#   sudo bash gatus.sh --show-dell-token   show the token the Dell needs, to paste into its own script
-#   sudo bash gatus.sh --undo              remove it all, except the list of known devices
+# Run these on the Pi, logged in to it:
+#   sudo bash ~/VaultAssist/setup/gatus.sh                     check only, changes nothing (the default)
+#   sudo bash ~/VaultAssist/setup/gatus.sh --apply             install, or bring up to date
+#   sudo bash ~/VaultAssist/setup/gatus.sh --apply --new-mail  the same, and ask for the Gmail address and app password again
+#   sudo bash ~/VaultAssist/setup/gatus.sh --test-email        have Gatus send one test email
+#   sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token   show the token the Dell needs, to paste into its own script
+#   sudo bash ~/VaultAssist/setup/gatus.sh --undo              remove it all, except the list of known devices
 #
 # The app password is typed at the keyboard and not shown. It and the tokens are only in files that root can read.
 # It needs Docker, and doesn't restart it. Uptime Kuma, Tailscale, SSH and the Pi's DNS are not touched.
@@ -35,7 +35,7 @@ units=/etc/systemd/system
 sysctl_file=/etc/sysctl.d/60-gatus.conf
 
 fail() { echo "refused: $*" >&2; exit 1; }
-usage() { sed -n '4,9s/^# *//p' "$0" >&2; exit 2; }
+usage() { sed -n '3,9s/^# *//p' "$0" >&2; exit 2; }
 new_mail=no
 case "$#:$*" in
     0:) mode=check ;;
@@ -113,7 +113,7 @@ case $mode in
         ;;
     token)
         [ -s "$secrets" ] || fail "it isn't installed yet"
-        { : >/dev/tty; } 2>/dev/null || fail "run this in a terminal (ssh -t)"
+        { : >/dev/tty; } 2>/dev/null || fail "this needs a terminal. Log in to the Pi and run it there"
         { sed -n 's/^DELL_TOKEN=/The token for the Dell:  /p' "$secrets"; echo "It can only report the Dell's health and backups."; } >/dev/tty
         exit 0
         ;;
@@ -131,6 +131,9 @@ case $mode in
             fail "Gatus could not send it. See the line above"
         fi
         echo "Sent. An email called \"Test: Alert triggered\" should arrive. Look in spam too."
+        # What the running Gatus uses. On the terminal only, so that the address doesn't land in logs.
+        sent_to=$(docker container inspect -f '{{range .Config.Env}}{{println .}}{{end}}' gatus | sed -n 's/^ALERT_TO=//p')
+        { echo "It went to: $sent_to" >/dev/tty; } 2>/dev/null || true
         exit 0
         ;;
 esac
@@ -162,7 +165,7 @@ preconditions
 ask=$new_mail
 [ -s "$secrets" ] || ask=yes
 if [ "$ask" = yes ] && ! { : </dev/tty; } 2>/dev/null; then
-    fail "the Gmail app password has to be typed, so run this in a terminal (ssh -t)"
+    fail "the Gmail app password has to be typed. Log in to the Pi and run this there"
 fi
 kuma_before=$(kuma)
 resolv_before=$(cat /etc/resolv.conf)
@@ -202,10 +205,17 @@ if [ "$ask" = yes ]; then
         stty echo </dev/tty
         echo >/dev/tty
         password=${password// /}
-        say "Address that gets the alerts (Enter for the same one): "
-        IFS= read -r to </dev/tty
-        to=${to:-$mail}
         address='^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
+        # Another address than the sender's is shown back, because a mistyped one sends the alerts to a stranger.
+        while true; do
+            say "Address that gets the alerts (Enter for the same one): "
+            IFS= read -r to </dev/tty
+            to=${to:-$mail}
+            if [ "${to,,}" = "${mail,,}" ] || ! [[ $to =~ $address ]]; then break; fi
+            say "The alerts will go to $to, not to the sender. Is that right? (y/N): "
+            IFS= read -r sure </dev/tty
+            case $sure in y | Y | yes) break ;; esac
+        done
         if ! [[ $mail =~ $address && $to =~ $address ]]; then echo "That is not an email address." >/dev/tty; continue; fi
         if ! [[ $password =~ ^[a-z]{16}$ ]]; then echo "An app password is 16 small letters. This is not k's normal password." >/dev/tty; continue; fi
         # Signs in to Gmail and sends nothing.
@@ -228,7 +238,7 @@ except OSError as e:
             "$mail" "$password" "$to" "${dell:-$(openssl rand -hex 24)}" "${pi:-$(openssl rand -hex 24)}" >"$secrets.new"
     )
     mv "$secrets.new" "$secrets"
-    unset mail password to dell pi
+    unset mail password to sure dell pi
 fi
 chown root:root "$secrets"
 chmod 600 "$secrets"
@@ -268,4 +278,4 @@ $(docker logs --tail 20 gatus 2>&1)"
 done_well=yes
 echo
 echo "Done. Gatus: http://$PI_HOME_ADDRESS:$port at home, http://$PI_TAILSCALE_ADDRESS:$port over Tailscale."
-echo "Now try the email: sudo bash $0 --test-email"
+echo "Now try the email, here on the Pi: sudo bash $0 --test-email"

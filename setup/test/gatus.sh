@@ -47,11 +47,13 @@ tailscale_up
 fails sudo setsid bash "$script" --apply </dev/null
 nothing_made
 
-step "Install, with a wrong password first"
-export WRONG=wrongwrongwrongw
+step "Install, with a wrong password first, and a mistyped receiver that is refused when it is shown back"
+export WRONG=wrongwrongwrongw TO=stranger@example.net SURE=n
 in_terminal "$work/installed" "$script" --apply
 grep "Gmail refused" "$work/installed"
-unset WRONG
+grep -F "The alerts will go to stranger@example.net" "$work/installed"
+sudo grep -qxF "ALERT_TO=$mail_user" /etc/vaultassist/gatus.env
+unset WRONG TO SURE
 sudo bash "$script"
 [ "$(kuma_state)" = "$kuma" ]
 
@@ -84,6 +86,21 @@ grep -h "only a test" "$control"/mail-[0-9]*
 behave mail refuse
 fails sudo bash "$script" --test-email
 behave mail ok
+
+step "Another receiver, confirmed. The test email names it on the terminal, and nowhere else"
+export TO=someone@example.net SURE=y
+in_terminal "$work/changed" "$script" --apply --new-mail
+unset TO SURE
+grep -F "The alerts will go to someone@example.net" "$work/changed"
+sudo grep -qxF "ALERT_TO=someone@example.net" /etc/vaultassist/gatus.env
+rm -f "$control"/mail-[0-9]*
+in_terminal "$work/tested" "$script" --test-email
+grep -F "It went to: someone@example.net" "$work/tested"
+until_true 5 mailed "Test: Alert triggered" 1
+grep -h '^To: ' "$control"/mail-[0-9]* | grep -F someone@example.net
+sudo setsid bash "$script" --test-email </dev/null >"$work/silent" 2>&1
+grep -q "^Sent" "$work/silent"
+fails grep -F -e someone@example.net -e "It went to" "$work/silent"
 
 step "An update: a copy that checks every 3 seconds, so that this test doesn't take hours. The limits stay"
 copy_for_test "$work/fast"

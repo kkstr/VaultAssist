@@ -1,11 +1,11 @@
 #!/bin/bash
 # Installs or updates the monitoring dashboard (dashboard/) on the Pi, and checks that it works. It is safe to run twice.
-# Gatus has to be there first: setup/gatus.sh.
+# Gatus has to be there first: setup/gatus.sh. Run these on the Pi, logged in to it:
 #
-#   sudo bash dashboard.sh                     check only, changes nothing (the default)
-#   sudo bash dashboard.sh --apply             install, or bring up to date
-#   sudo bash dashboard.sh --apply --new-keys  the same, and ask for Pi-hole's app password and Kuma's key again
-#   sudo bash dashboard.sh --undo              remove it
+#   sudo bash ~/VaultAssist/setup/dashboard.sh                     check only, changes nothing (the default)
+#   sudo bash ~/VaultAssist/setup/dashboard.sh --apply             install, or bring up to date
+#   sudo bash ~/VaultAssist/setup/dashboard.sh --apply --new-keys  the same, and ask for Pi-hole's app password and Kuma's key again
+#   sudo bash ~/VaultAssist/setup/dashboard.sh --undo              remove it
 #
 # Both keys are typed at the keyboard, are not shown, and can be skipped. They are only in files that root can read.
 # Exit status: 0 all is as it should be, 3 something is missing (check only), 1 refused or failed.
@@ -22,7 +22,7 @@ program=/usr/local/lib/vaultassist-dashboard
 units=/etc/systemd/system
 
 fail() { echo "refused: $*" >&2; exit 1; }
-usage() { sed -n '5,8s/^# *//p' "$0" >&2; exit 2; }
+usage() { echo "On the Pi:" >&2; sed -n '5,8s/^# *//p' "$0" >&2; exit 2; }
 new_keys=no
 case "$#:$*" in
     0:) mode=check ;;
@@ -104,7 +104,7 @@ preconditions
 ask=$new_keys
 [ -e "$keys/kuma-key" ] || ask=yes
 if [ "$ask" = yes ] && ! { : </dev/tty; } 2>/dev/null; then
-    fail "the two keys have to be typed, so run this in a terminal (ssh -t)"
+    fail "the two keys have to be typed. Log in to the Pi and run this there"
 fi
 
 first_time=yes

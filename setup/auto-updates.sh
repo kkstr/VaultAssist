@@ -1,9 +1,10 @@
 #!/bin/bash
 # Turns on Debian's automatic security updates on the Pi, without automatic restarts. It is safe to run twice.
 #
-#   sudo bash auto-updates.sh            check only, changes nothing (the default)
-#   sudo bash auto-updates.sh --apply    turn them on
-#   sudo bash auto-updates.sh --undo     put it back as it was
+# Run these on the Pi, logged in to it:
+#   sudo bash ~/VaultAssist/setup/auto-updates.sh            check only, changes nothing (the default)
+#   sudo bash ~/VaultAssist/setup/auto-updates.sh --apply    turn them on
+#   sudo bash ~/VaultAssist/setup/auto-updates.sh --undo     put it back as it was
 #
 # Only Debian's security updates come by themselves. Docker, Tailscale's package and Raspberry Pi's own packages, such as the
 # kernel, don't: updating Docker restarts Uptime Kuma and Gatus, so k does that by hand with "sudo apt update && sudo apt
@@ -25,7 +26,7 @@ case "$#:${1-}" in
     0:) mode=check ;;
     1:--apply) mode=apply ;;
     1:--undo) mode=undo ;;
-    *) echo "usage: auto-updates.sh [--apply | --undo]" >&2; exit 2 ;;
+    *) echo "usage, on the Pi: sudo bash ~/VaultAssist/setup/auto-updates.sh [--apply | --undo]" >&2; exit 2 ;;
 esac
 
 problems=0
