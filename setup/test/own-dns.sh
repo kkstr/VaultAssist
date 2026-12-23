@@ -46,6 +46,7 @@ restart_network() { # What a restart of the machine does to the connections.
     systemctl stop NetworkManager
     for card in eth0 wlan0; do ip link set "$card" down; ip address flush dev "$card"; done
     rm -f /etc/resolv.conf
+    rm -rf /run/NetworkManager/devices # Which card had which connection. /run is empty after a real start.
     systemctl start NetworkManager
     for _ in $(seq 30); do
         if [ "$(nmcli -g IP4.DNS device show eth0)" ] && [ "$(nmcli -g IP4.DNS device show wlan0)" ] &&
