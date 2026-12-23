@@ -10,9 +10,15 @@ const monitor = (name, hostname, port) => ({
   type: "port", name, hostname, port, interval: 20, retryInterval: 20, resendInterval: 0, maxretries: 0, timeout: 5,
   accepted_statuscodes: ["200-299"], notificationIDList: {}, conditions: [], active: true,
 });
+let started = false;
 socket.on("connect", async () => {
+  if (started) return;
+  started = true;
+  // It takes calls a little later than connections, and forgets the ones in between.
+  const setUp = () => call("setup", user, password);
   try {
-    await call("setup", user, password);
+    await new Promise((next) => setTimeout(next, 5000));
+    await setUp().catch(setUp);
     await call("login", { username: user, password, token: "" });
     await call("add", monitor("Up", "127.0.0.1", 3001));
     if (process.argv[4] === "down") await call("add", monitor("Private name", "127.0.0.1", 9));
