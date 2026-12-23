@@ -63,7 +63,7 @@ Tailscale network reach things at home through it, also when the Dell is off.
 - Devices at home see the Pi's address, not the visitor's. Their logs can't say who it was.
 - **The other direction, a little:** a device at home that someone sets up to send Tailscale addresses through the Pi can reach
   k's Tailscale devices. Nothing does that by itself. Tailscale can
-  [block it](https://tailscale.com/kb/1570/docker-stateful-filtering), but that setting also blocks containers, and Gatus is one that
+  [block it](https://tailscale.com/kb/1570/docker-stateful-filtering), but that setting can also cut off containers, and Gatus is one that
   has to reach the vault. So the script leaves it alone.
 - No port is opened on the router. SSH, the firewall rules and the Pi's DNS stay as they are.
 
