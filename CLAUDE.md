@@ -84,8 +84,8 @@ VaultAssist/
 | Internet | Ping | A public address | The home connection was down. The email comes late |
 | Nightly backup | Push | Kuma makes the address | No backup finished |
 
-k decided that Pi-hole runs on the Dell, and the Pi only monitors it (2026-12-23). It is set up in VaultServer, and is not
-installed yet. Once it is, add these too (proposed, not tried):
+k decided that Pi-hole runs on the Dell, and the Pi only monitors it (2026-12-23). It is set up in VaultServer, and was
+installed the same day. Add these too (proposed, not tried):
 
 | Monitor | Type | Settings | Tells you |
 | --- | --- | --- | --- |
