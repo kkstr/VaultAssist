@@ -9,8 +9,8 @@ loaded from the folder above. It has the rules for every machine, and how the Pi
 **Nothing may depend on the Pi.** If it dies, the vault must keep working. SD cards wear out, so no vault files and no only copy of
 a backup go on it.
 
-**Current stage (2026-12-24):** k set up the Pi by hand, and its monitoring works. The one script from here that has been run
-on it is `setup/own-dns.sh`. [README.md](README.md) records the machine. [RESTORE.md](RESTORE.md) is the rebuild guide, not tried yet.
+**Current stage (2026-12-24):** k set up the Pi by hand, and its monitoring works. k has run
+`own-dns.sh`, `gatus.sh`, `dashboard.sh` and `auto-updates.sh` from `setup/` on it. [README.md](README.md) records the machine. [RESTORE.md](RESTORE.md) is the rebuild guide, not tried yet.
 
 ## What k has decided
 
@@ -39,7 +39,7 @@ Everything else below is Claude's proposal.
 ## The dashboard
 
 k asked for one page on the Pi over all the monitoring: Kuma, Gatus, Pi-hole and the rest (2026-12-24). It is in
-[dashboard/](dashboard/README.md), and `setup/dashboard.sh` installs it after Gatus. It has not been run on the Pi. How it is built is
+[dashboard/](dashboard/README.md), and `setup/dashboard.sh` installs it after Gatus. It has been on the Pi since 2026-12-24. How it is built is
 Claude's proposal. Keep to this when changing it:
 
 - It only looks: no buttons, no emails, nothing passed on. Nothing private on it: no looked-up names, devices or file names.
@@ -53,7 +53,7 @@ The layout is `setup/` for scripts, `gatus/` and `home-watch/` for the checks, `
 
 ### 1. Make it rebuildable
 
-- `setup/auto-updates.sh` turns on Debian's security updates (proposed). k runs it, and it has not been run on the Pi. It never restarts
+- `setup/auto-updates.sh` turns on Debian's security updates (proposed). k ran it on 2026-12-24. It never restarts
   the Pi, and it leaves Docker, Tailscale and Raspberry Pi's own packages alone, because updating Docker restarts the monitoring. Those come
   with `sudo apt update && sudo apt full-upgrade`, which k runs now and then, followed by a restart.
 - [RESTORE.md](RESTORE.md) is the rebuild guide. It has never been followed. It says which steps have been tried.
@@ -70,7 +70,7 @@ The layout is `setup/` for scripts, `gatus/` and `home-watch/` for the checks, `
 
 k asked for Gatus, for the new-device check and for one page over all monitoring (2026-12-24). What is checked, how often and
 when it sends an email is Claude's proposal. It is all in [gatus/config.yaml](gatus/config.yaml), and
-[gatus/README.md](gatus/README.md) explains it. `setup/gatus.sh` installs it, and has not been run on the Pi.
+[gatus/README.md](gatus/README.md) explains it. `setup/gatus.sh` installed it on 2026-12-24.
 
 | Monitor | Where | Email |
 | --- | --- | --- |

@@ -1,7 +1,7 @@
 # The dashboard on the Pi
 
 One page that says whether everything at home is all right, and if not, what is wrong and since when. k asked for it, on the
-Pi (2026-12-24). How it is built and what it shows is Claude's proposal. **Not installed yet.**
+Pi (2026-12-24). How it is built and what it shows is Claude's proposal. On the Pi since 2026-12-24.
 
 At home: `http://192.168.0.221`. With Tailscale on, also away from home: `http://raspi` or `http://100.98.174.6`.
 
@@ -75,4 +75,5 @@ neither how old a value is nor one answer for everything with a "since when", an
 
 GitHub installs it on a throwaway arm64 machine beside the real Gatus, Uptime Kuma and Pi-hole. Each source is made to be down, slow,
 wrong or silent, with a wrong password, a wrong clock, restarts and a late Tailscale address. A real browser looks at the page at
-phone and desktop width, light and dark. **Not tried:** the Pi itself, and a real phone.
+phone and desktop width, light and dark. On the Pi it answers at home and over Tailscale
+(2026-12-24). **Not tried:** a restart of the Pi, and a real phone.
