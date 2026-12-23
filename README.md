@@ -46,3 +46,91 @@ sudo docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data --name
 ```
 
 **Not confirmed:** whether alerts apply to every monitor, and what the SSH settings in effect are (that needs `sudo`).
+
+## The backup way in
+
+k wants the Pi to be a second way into the home network (2026-12-24). **How is Claude's proposal, and it is not installed.**
+`setup/way-in.sh` makes the Pi a [Tailscale subnet router](https://tailscale.com/docs/features/subnet-routers): devices in k's
+Tailscale network reach things at home through it, also when the Dell is off.
+
+### Who can reach what, once it is on
+
+- **Who:** every device signed in to k's Tailscale network that takes the route and that Tailscale's access rules allow. Tailscale's
+  rules allow everything unless they were changed, and k's have not been looked at. People invited into the network would get it
+  too. A machine that is only [shared](https://tailscale.com/docs/features/sharing) with someone doesn't pass it on to them.
+- **What:** every device at home with a `192.168.0.x` address, on every port: the modem's page, the Dell, Pi-hole, printers, TVs.
+- **So the Tailscale login guards the whole home network.** Keep two-step sign-in on for it, and remove lost devices in the admin page.
+- Devices at home see the Pi's address, not the visitor's. Their logs can't say who it was.
+- **The other direction, a little:** a device at home that someone sets up to send Tailscale addresses through the Pi can reach
+  k's Tailscale devices. Nothing does that by itself. Tailscale can
+  [block it](https://tailscale.com/kb/1570/docker-stateful-filtering), but that setting can also cut off containers, and Gatus is one that
+  has to reach the vault. So the script leaves it alone.
+- No port is opened on the router. SSH, the firewall rules and the Pi's DNS stay as they are.
+
+### At home
+
+Windows, Mac, iPhone and Android [take such a route by themselves](https://tailscale.com/kb/1080/cli). Linux only takes it after
+`tailscale set --accept-routes`.
+
+The script offers `192.168.0.0/23`, which is the home network and the unused `192.168.1.x` beside it. That is on purpose. A computer at
+home has its own route to `192.168.0.x`, and the narrower route wins, so home traffic stays on its own cable. With a route of the same
+width, Windows would compare priorities instead, and on the main PC Tailscale's is far ahead: everything at home, name lookups too,
+would go through the Pi and stop with it. The wider route is
+[Tailscale's own remedy](https://tailscale.com/docs/reference/troubleshooting/network-configuration/lan-traffic-overlapping-subnets)
+for Windows and Mac.
+
+| Device | At home | To do |
+| --- | --- | --- |
+| Main PC | Stays on its own cable, by the wider route. Not tried | It never leaves home, so it needs no route. In PowerShell on the main PC: `tailscale set --accept-routes=false` |
+| Phone | **Not known.** It may send home traffic through the Pi | If home things stop answering while the Pi is off, turn Tailscale off on the phone |
+| Dell | Takes no route unless told to | Don't give it `--accept-routes`. It would send its home traffic through the Pi, wider route or not |
+
+Away from home, on a network that itself uses `192.168.0.x` or `192.168.1.x`, the home addresses can't be reached, because the
+local ones win. Mobile data works then, and the Tailscale names `raspi` and `vault` work anywhere.
+
+### Install, only when k has said yes
+
+Copy the files, in PowerShell on the main PC:
+
+```powershell
+cd C:\Users\krist\Documents\VSC\VaultAssist
+git pull
+scp -r setup krist@raspi:VaultAssist/
+```
+
+Log in to the Pi (`ssh krist@raspi`). Check first, then apply:
+
+```bash
+sudo bash ~/VaultAssist/setup/way-in.sh
+sudo bash ~/VaultAssist/setup/way-in.sh --apply
+```
+
+Then approve the route: in [Tailscale's admin page](https://login.tailscale.com/admin/machines), the menu beside `raspi`, **Edit route
+settings**, tick `192.168.0.0/23`, save. Nothing gets through before that. Run the first command again: every line should say `ok`.
+
+The script turns on IPv4 forwarding in `/etc/sysctl.d/60-way-in.conf`, and changes one Tailscale setting with
+`tailscale set --advertise-routes`. Not `tailscale up`, which would put the settings it isn't given back to their defaults. Docker
+drops what the Pi is asked to pass on, and Tailscale's own firewall rules let this through before Docker's get to it.
+
+**Done when** the modem's page has opened from outside the home with the Dell off: phone on mobile data with Tailscale on, then
+`http://192.168.0.1`. While the Dell is off the house has no name lookups, because Pi-hole is on it.
+
+### Undo
+
+Only to take it away again. On the Pi:
+
+```bash
+sudo bash ~/VaultAssist/setup/way-in.sh --undo
+```
+
+IPv4 forwarding stays on until the next restart, and after it too while Docker is there, which needs it.
+
+### What has been tried
+
+GitHub runs the script on a throwaway arm64 machine with the Pi's version of Tailscale, real Docker, and
+[headscale](https://github.com/juanfont/headscale) in place of Tailscale's servers: nothing gets through before approval, a Linux
+device gets through only with `--accept-routes`, it goes on by the second link when the first is down, and after restarts of Docker
+and Tailscale, and `--undo` closes it again.
+
+**Can't be tried there:** Tailscale's admin page and access rules, real Wi-Fi beside a real cable, the modem, a phone, a Mac, Windows,
+a restart of the Pi, and whether the Pi's Tailscale uses the same kind of firewall rules (the script's check says).
