@@ -1,0 +1,58 @@
+#!/bin/bash
+# Tests own-dns.sh inside the container of the Dockerfile here: a made-up router that hands out its own DNS,
+# and connections stored the way the Pi stores them. Only for GitHub Actions.
+set -Eeuo pipefail
+trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2' ERR
+script=/setup/own-dns.sh
+step() { echo; echo "== $*"; }
+
+step "A router, and the two connections"
+ip netns add router
+ip link add br0 netns router type bridge
+for card in eth0 wlan0; do
+    ip link add "$card" type veth peer name "r-$card" netns router
+    ip -n router link set "r-$card" master br0 up
+done
+ip -n router link set lo up
+ip -n router link set br0 up
+ip -n router address add 192.168.0.1/24 dev br0
+ip -n router address add 2001:db8:1::1/64 dev br0 nodad
+for server in 9.9.9.9 149.112.112.112; do ip -n router address add "$server/32" dev lo; done
+ip netns exec router sysctl -qw net.ipv6.conf.all.forwarding=1
+ip netns exec router dnsmasq --no-resolv --no-hosts --address=/smtp.gmail.com/192.0.2.25 --interface=br0 --interface=lo \
+    --dhcp-range=192.168.0.100,192.168.0.200,1h --dhcp-range=2001:db8:1::,ra-stateless --enable-ra \
+    --dhcp-option=option6:dns-server,[2001:db8:1::1]
+connection() { # CARD UUID IPV6
+    cat > "/etc/netplan/90-NM-$2.yaml" <<YAML
+network:
+  version: 2
+  ethernets:
+    $1:
+      renderer: NetworkManager
+      match: {name: "$1"}
+      dhcp4: true
+$3
+      networkmanager:
+        uuid: "$2"
+        name: "netplan-$1"
+YAML
+    chmod 600 "/etc/netplan/90-NM-$2.yaml"
+}
+connection eth0 75a1216a-9d1a-30cd-8aca-ace5526ec021 '      dhcp6: true'
+connection wlan0 4a452ab9-ee31-3e2a-889b-7df0b034bce7 '      link-local: []'
+netplan generate
+systemctl restart NetworkManager
+for _ in $(seq 30); do
+    if [ "$(nmcli -g IP4.DNS device show eth0)" ] && [ "$(nmcli -g IP4.DNS device show wlan0)" ] && [ "$(nmcli -g IP6.DNS device show eth0)" ]; then break; fi
+    sleep 1
+done
+nmcli device
+state() { for c in eth0 wlan0; do nmcli -g GENERAL.CONNECTION,IP4.DNS,IP6.DNS device show $c; nmcli -g ipv4.dns,ipv4.ignore-auto-dns,ipv6.method,ipv6.ignore-auto-dns connection show "$(nmcli -g GENERAL.CON-UUID device show $c)"; done; }
+state
+
+step "Check, then apply"
+status=0; bash "$script" || status=$?
+[ "$status" = 3 ]
+bash -x "$script" --apply || { echo "APPLY FAILED: $?"; state; cat /etc/netplan/*; journalctl -u NetworkManager --no-pager | tail -40; exit 1; }
+state
+bash "$script"
