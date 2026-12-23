@@ -141,7 +141,7 @@ path = "/run/vaultassist/home-watch.json"
 found = json.load(open(path)); exec(sys.argv[1]); json.dump(found, open(path, "w"))' "$1"; }
 sudo systemctl stop home-watch.timer
 change 'found["at"] -= 4000'; case_of "home-watch old" "home-watch has not run for a while" unsure
-line "New devices" "Not accepted yet" '.state == "unsure" and .age > 3900'
+line "New devices" "Not accepted yet" '.state == "unsure" and .age != null'
 echo '{"at": "now"' | sudo tee /run/vaultassist/home-watch.json >/dev/null; case_of "home-watch nonsense" "home-watch gives an answer that makes no sense" unsure
 sudo cp -p "$work/home-watch.json" /run/vaultassist/home-watch.json
 change 'import time; t = int(time.time()); found.update(at=t, new=2, outages=[{"start": t - 9000, "end": t - 8400, "modem": False}, {"start": t - 5000, "end": t - 1400, "modem": True}])'

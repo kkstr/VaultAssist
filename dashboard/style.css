@@ -25,13 +25,14 @@ small, #fresh { color: var(--soft); font-size: .85rem; }
   flex: none; width: 1.25em; height: 1.25em; border-radius: 50%; font-weight: 700; font-size: .85em;
   display: inline-flex; align-items: center; justify-content: center; background: var(--line); color: var(--ink);
 }
+h2 > span { display: inline-flex; }
 .mark.small { font-size: .7em; }
 .ok > .mark, .ok > h1 > .mark { background: var(--ok); color: #0b0b0b; }
 .unsure > .mark, .unsure > h1 > .mark { background: var(--unsure); color: #0b0b0b; }
 .problem > .mark, .problem > h1 > .mark { background: var(--problem); color: #ffffff; }
-#cards { display: grid; align-items: start; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); }
-article { display: flex; flex-direction: column; }
-dl { margin: 0; flex: 1; }
+#cards { columns: 20rem; column-gap: 1rem; }
+article { break-inside: avoid; margin-bottom: 1rem; }
+dl { margin: 0; }
 dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-top: 1px solid var(--line); }
 dt { color: var(--soft); }
 dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
