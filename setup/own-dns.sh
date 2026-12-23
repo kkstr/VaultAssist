@@ -2,9 +2,10 @@
 # Gives the Pi its own DNS servers, so that it can still send its alert emails when Pi-hole on the Dell is down.
 # Needed BEFORE the router hands out Pi-hole. It is safe to run twice.
 #
-#   bash own-dns.sh                 check only, changes nothing (the default)
-#   sudo bash own-dns.sh --apply    set it on the wired and the Wi-Fi connection
-#   sudo bash own-dns.sh --undo     take DNS from the router again
+# Run these on the Pi, logged in to it:
+#   bash ~/VaultAssist/setup/own-dns.sh                 check only, changes nothing (the default)
+#   sudo bash ~/VaultAssist/setup/own-dns.sh --apply    set it on the wired and the Wi-Fi connection
+#   sudo bash ~/VaultAssist/setup/own-dns.sh --undo     take DNS from the router again
 #
 # The settings are only saved. They count from the next restart: once saved, NetworkManager won't apply them to a
 # connection that is up. Tailscale's settings are not touched.
@@ -20,7 +21,7 @@ case "$#:${1-}" in
     0:) mode=check ;;
     1:--apply) mode=apply ;;
     1:--undo) mode=undo ;;
-    *) echo "usage: own-dns.sh [--apply | --undo]" >&2; exit 2 ;;
+    *) echo "usage, on the Pi: [sudo] bash ~/VaultAssist/setup/own-dns.sh [--apply | --undo]" >&2; exit 2 ;;
 esac
 
 # Only the real network cards, and not Docker's or Tailscale's.
@@ -67,7 +68,7 @@ put() { # ID SERVERS IGNORE4 IGNORE6
 password() { nmcli -s -g 802-11-wireless-security.psk connection show "$1" 2>/dev/null | sha256sum; }
 if [ "$mode" = undo ]; then
     for id in "${ids[@]}"; do put "$id" "" no no; done
-    echo "Done. DNS comes from the router again after a restart: sudo reboot"
+    echo "Done. DNS comes from the router again after a restart. Here on the Pi: sudo reboot"
     exit 0
 fi
 
@@ -95,5 +96,5 @@ for i in "${!ids[@]}"; do
 done
 [ "$problems" -eq 0 ] || exit 1
 trap - EXIT
-echo "Saved. It counts after a restart: sudo reboot"
-echo "Then check it with: bash own-dns.sh"
+echo "Saved. It counts after a restart. Here on the Pi: sudo reboot"
+echo "Then log in to the Pi again and check it: bash $0"

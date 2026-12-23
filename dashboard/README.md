@@ -16,17 +16,34 @@ then the page shows less:
   **Expert**, then **Configure app password**. It replaces an older app password, if there is one. Save it in Dashlane.
 - **Uptime Kuma's key**, for the count of its monitors: in Uptime Kuma, **Settings > API Keys > Add API Key**.
 
-In PowerShell on the main PC:
+Copy the files, in PowerShell on the main PC:
 
 ```powershell
 cd C:\Users\krist\Documents\VSC\VaultAssist
 git pull
 scp -r setup dashboard krist@raspi:VaultAssist/
-ssh -t krist@raspi "sudo bash VaultAssist/setup/dashboard.sh --apply"
 ```
 
-It tries each key before keeping it. Without `--apply` it only checks. The same commands update it and ask nothing. New keys:
-`--apply --new-keys`. Remove it: `--undo`.
+Then log in to the Pi (`ssh krist@raspi`) and run:
+
+```bash
+sudo bash ~/VaultAssist/setup/dashboard.sh --apply
+```
+
+It tries each key before keeping it. Without `--apply` it only checks. The same commands update it and ask nothing. For new
+keys, on the Pi:
+
+```bash
+sudo bash ~/VaultAssist/setup/dashboard.sh --apply --new-keys
+```
+
+### Undo
+
+Only to take it away again, on the Pi:
+
+```bash
+sudo bash ~/VaultAssist/setup/dashboard.sh --undo
+```
 
 ## Where the page gets things
 

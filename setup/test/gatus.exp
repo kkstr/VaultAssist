@@ -1,6 +1,8 @@
 # Used by gatus.sh here. Types the mail login at the prompts of setup/gatus.sh: a wrong password first, if WRONG is set.
+# TO is typed at the first prompt for the receiver, and SURE when asked whether it is right. After that, Enter.
 set timeout 300
 set tries 0
+set receivers 0
 spawn sudo bash {*}$argv
 expect {
     "sends the alerts: " { send -- "$env(MAIL_USER)\r"; exp_continue }
@@ -10,7 +12,13 @@ expect {
         if {$tries == 1 && [info exists env(WRONG)]} { send -- "$env(WRONG)\r" } else { send -- "$env(MAIL_PASSWORD)\r" }
         exp_continue
     }
-    "same one): " { send "\r"; exp_continue }
+    "same one): " {
+        incr receivers
+        if {$receivers > 3} { exit 3 }
+        if {$receivers == 1 && [info exists env(TO)]} { send -- "$env(TO)\r" } else { send "\r" }
+        exp_continue
+    }
+    "Is that right? (y/N): " { send -- "$env(SURE)\r"; exp_continue }
     timeout { exit 2 }
     eof
 }
