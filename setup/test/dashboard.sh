@@ -21,6 +21,13 @@ wrong() { is ".wrong[] | select(.text | test(\"$1\")) | .state == \"$2\""; } # T
 line() { is "[.cards[] | select(.title == \"$1\") | .lines[] | select(.name == \"$2\")][0] | $3"; } # CARD NAME EXPRESSION
 within() { until_true "$@"; }
 fine_again() { within 60 verdict ok; }
+case_of() { # NAME TEXT STATE
+    within 60 wrong "$2" "$3"
+    fails verdict ok
+    [ "$(curl -s -o /dev/null -w '%{time_total}' "$page/status.json" | cut -d. -f1)" = 0 ]
+    line "This Pi" Temperature '.state != "unsure"'
+    echo "  $1: $(status | jq -c '[.text, (.wrong[] | .text + " (" + .state + ")")]')"
+}
 # The browser, at phone and desktop width, light and dark. It fails on any error or request elsewhere.
 look() { node "$here/dashboard-look.mjs" "$page" "$SHOTS" "$@"; }
 install_dashboard() { # OUTPUT-FILE SCRIPT ARGUMENTS
@@ -89,13 +96,6 @@ look all-good
 
 if [ "$part" = sources ]; then
 step "Each source down, slow or talking nonsense. The page stays quick and the others stay"
-case_of() { # NAME TEXT STATE
-    within 60 wrong "$2" "$3"
-    fails verdict ok
-    [ "$(curl -s -o /dev/null -w '%{time_total}' "$page/status.json" | cut -d. -f1)" = 0 ]
-    line "This Pi" Temperature '.state != "unsure"'
-    echo "  $1: $(status | jq -c '[.text, (.wrong[] | .text + " (" + .state + ")")]')"
-}
 down 100.109.203.88 tcp 7300; case_of "vault down" "The vault does not answer" problem; look vault-down
 sleep 10; wrong "The vault does not answer" problem; is '.wrong[0].since >= 10'
 up 100.109.203.88 tcp 7300; fine_again
