@@ -1,0 +1,41 @@
+:root {
+  --page: #f5f5f4; --card: #ffffff; --ink: #191919; --soft: #666666; --line: #e7e7e7; --link: #1f5fbf;
+  --ok: #0aac23; --unsure: #fbb315; --problem: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --page: #101010; --card: #191919; --ink: #efefef; --soft: #9c9c9c; --line: #303030; --link: #8ab4f8; }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0 auto; padding: 1rem; max-width: 72rem;
+  background: var(--page); color: var(--ink); font: 1rem/1.4 system-ui, sans-serif;
+}
+#verdict, article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; }
+#verdict { border-left: 8px solid var(--unsure); margin-bottom: 1rem; }
+#verdict.ok { border-left-color: var(--ok); }
+#verdict.problem { border-left-color: var(--problem); }
+h1 { font-size: 1.5rem; line-height: 1.25; margin: 0; display: flex; gap: .6rem; align-items: center; }
+h2 { font-size: 1.05rem; margin: 0 0 .5rem; display: flex; gap: .5rem; align-items: center; }
+#wrong { list-style: none; margin: .75rem 0 0; padding: 0; }
+#wrong li { padding: .3rem 0; }
+#wrong:empty { display: none; }
+#fresh { margin: .6rem 0 0; }
+small, #fresh { color: var(--soft); font-size: .85rem; }
+.mark {
+  flex: none; width: 1.25em; height: 1.25em; border-radius: 50%; font-weight: 700; font-size: .85em;
+  display: inline-flex; align-items: center; justify-content: center; background: var(--line); color: var(--ink);
+}
+.mark.small { font-size: .7em; }
+.ok > .mark, .ok > h1 > .mark { background: var(--ok); color: #0b0b0b; }
+.unsure > .mark, .unsure > h1 > .mark { background: var(--unsure); color: #0b0b0b; }
+.problem > .mark, .problem > h1 > .mark { background: var(--problem); color: #ffffff; }
+#cards { display: grid; align-items: start; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); }
+article { display: flex; flex-direction: column; }
+dl { margin: 0; flex: 1; }
+dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-top: 1px solid var(--line); }
+dt { color: var(--soft); }
+dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+dd small { display: block; }
+.value.problem, .value.unsure { font-weight: 600; }
+a { color: var(--link); display: inline-block; padding: .5rem 0 0; }
+.lost #cards { opacity: .45; }

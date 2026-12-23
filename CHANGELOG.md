@@ -5,6 +5,7 @@ Newest first. Add an entry in the same sitting as the change.
 ## Not on the Pi yet
 
 - Gatus and home-watch, with `setup/gatus.sh`. Move this entry down, with the date, once k has run it.
+- The dashboard, with `setup/dashboard.sh`. The same goes for it.
 
 ## 2026-12-23
 

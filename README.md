@@ -6,6 +6,7 @@ and what k has decided, are in [CLAUDE.md](CLAUDE.md).
 | | |
 | --- | --- |
 | [gatus/](gatus/README.md) | Gatus and home-watch: what is checked, the emails, new devices, and how to install them. Not installed yet |
+| [dashboard/](dashboard/README.md) | One page over all monitoring, at `http://raspi`. Not installed yet |
 | [setup/](setup) | Scripts that k runs with `sudo`. Without `--apply` they only check |
 | [CHANGELOG.md](CHANGELOG.md) | What changed on the Pi |
 | [.env.example](.env.example) | Names of the secrets |

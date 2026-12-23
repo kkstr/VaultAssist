@@ -1,0 +1,46 @@
+# The monitoring dashboard. Installed by setup/dashboard.sh.
+[Unit]
+Description=Monitoring dashboard
+Requires=dashboard.socket
+After=dashboard.socket docker.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/vaultassist-dashboard/dashboard.py
+Restart=always
+RestartSec=5
+# Its own user, made while it runs. It can read nothing private and write nothing.
+DynamicUser=yes
+# Only this service sees them, in memory. Root can read the originals.
+LoadCredential=pihole-password:/etc/vaultassist/dashboard/pihole-password
+LoadCredential=kuma-key:/etc/vaultassist/dashboard/kuma-key
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+SystemCallFilter=@system-service
+SystemCallArchitectures=native
+# It can talk to the home, Tailscale and the Pi itself, and to nothing on the internet.
+IPAddressDeny=any
+IPAddressAllow=localhost 192.168.0.0/24 100.64.0.0/10
+# The Pi's kernel starts with memory limits off, so MemoryMax does nothing there. LimitAS works.
+MemoryMax=128M
+LimitAS=1G
+TasksMax=60
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

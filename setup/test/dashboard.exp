@@ -1,0 +1,15 @@
+# Used by dashboard.sh here. Types the keys at the prompts of setup/dashboard.sh: a wrong password first, if WRONG is set.
+set timeout 120
+set tries 0
+spawn sudo bash {*}$argv
+expect {
+    "app password (it is not shown; Enter to skip): " {
+        incr tries
+        if {$tries == 1 && [info exists env(WRONG)]} { send -- "$env(WRONG)\r" } else { send -- "$env(PIHOLE)\r" }
+        exp_continue
+    }
+    "API key (it is not shown; Enter to skip): " { send -- "$env(KUMA)\r"; exp_continue }
+    timeout { exit 2 }
+    eof
+}
+exit [lindex [wait] 3]

@@ -24,3 +24,20 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get install -qy expect iptables iproute2 >/dev/null
       - run: bash setup/test/gatus.sh
+
+  dashboard:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with the Pi's own Python
+        run: docker run --rm -v "$PWD:/r:ro" python:3.13-slim-trixie python -c "import ast; [ast.parse(open(f).read()) for f in ('/r/dashboard/dashboard.py', '/r/home-watch/home-watch.py')]"
+      - run: sudo apt-get install -qy expect iptables iproute2 jq python3-yaml >/dev/null
+      - name: A browser
+        run: npm install --no-save --silent playwright@1.66.1 && npx playwright install --with-deps chromium >/dev/null
+      - run: mkdir shots && SHOTS=$PWD/shots bash setup/test/dashboard.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-of-test-data
+          path: shots

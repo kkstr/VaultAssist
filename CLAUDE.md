@@ -36,9 +36,19 @@ Everything else below is Claude's proposal.
   Gatus, home-watch and the dashboard run here. k asked for the dashboard on the Pi (2026-12-24).
 - If the change isn't in this repository, it isn't finished.
 
+## The dashboard
+
+k asked for one page on the Pi over all the monitoring: Kuma, Gatus, Pi-hole and the rest (2026-12-24). It is in
+[dashboard/](dashboard/README.md), and `setup/dashboard.sh` installs it after Gatus. It has not been run on the Pi. How it is built is
+Claude's proposal. Keep to this when changing it:
+
+- It only looks: no buttons, no emails, nothing passed on. Nothing private on it: no looked-up names, devices or file names.
+- Every value shows its age, and missing or old data never looks healthy.
+- No secret reaches the browser, the logs or Git.
+
 ## What to build, in order
 
-The layout is `setup/` for scripts, `gatus/` and `home-watch/` for the checks, `uptime-kuma/` for the Compose file and a list of monitors and alerts, and `README.md`,
+The layout is `setup/` for scripts, `gatus/` and `home-watch/` for the checks, `dashboard/`, `uptime-kuma/` for the Compose file and a list of monitors and alerts, and `README.md`,
 `RESTORE.md`, `CHANGELOG.md` and `.env.example` (names of secrets, no values) beside this file.
 
 ### 1. Make it rebuildable

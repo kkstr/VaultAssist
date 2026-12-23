@@ -1,0 +1,24 @@
+// Run inside the Uptime Kuma container by dashboard.sh here: a login, two monitors and an API key, as k would click them.
+const { io } = require("/app/node_modules/socket.io-client");
+const [user, password] = process.argv.slice(2);
+const socket = io("http://127.0.0.1:3001", { reconnection: false });
+const call = (name, ...values) => new Promise((resolve, reject) => {
+  setTimeout(() => reject(new Error(name + " took too long")), 20000).unref();
+  socket.emit(name, ...values, (answer) => (answer.ok ? resolve(answer) : reject(new Error(name + ": " + answer.msg))));
+});
+const monitor = (name, hostname, port) => ({
+  type: "port", name, hostname, port, interval: 20, retryInterval: 20, resendInterval: 0, maxretries: 0, timeout: 5,
+  accepted_statuscodes: ["200-299"], notificationIDList: {}, conditions: [], active: true,
+});
+socket.on("connect", async () => {
+  try {
+    await call("setup", user, password);
+    await call("login", { username: user, password, token: "" });
+    await call("add", monitor("Up", "127.0.0.1", 3001));
+    if (process.argv[4] === "down") await call("add", monitor("Private name", "127.0.0.1", 9));
+    const made = await call("addAPIKey", { name: "dashboard", expires: null, active: true });
+    console.log(made.key);
+    process.exit(0);
+  } catch (e) { console.error(e.message); process.exit(1); }
+});
+socket.on("connect_error", (e) => { console.error(e.message); process.exit(1); });

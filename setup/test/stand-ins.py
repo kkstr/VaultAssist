@@ -5,6 +5,7 @@ Each one looks at its file in CONTROL for how to behave now: ok (or no file), sl
 Being down is done with the firewall, by the test itself. The login of the made-up mail server is made by the test.
 """
 import base64
+import json
 import os
 import socket
 import socketserver
@@ -13,6 +14,8 @@ import struct
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 CONTROL = sys.argv[1]
@@ -97,10 +100,55 @@ class Vault(Http):
 
 
 class PiHole(Http):
+    """The admin page and the few API answers that the dashboard asks for, in the shape of Pi-hole v6."""
+
     name = "pihole-page"
 
     def answer(self):
-        self.send("the admin page")
+        if mode("pihole-api") == "real":
+            self.pass_on()
+        elif self.path.startswith("/api/"):
+            self.api()
+        else:
+            self.send("the admin page")
+
+    def pass_on(self):
+        """To a real Pi-hole in Docker."""
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0)) or None
+        headers = {k: v for k, v in self.headers.items() if k in ("X-FTL-SID", "Content-Type")}
+        request = urllib.request.Request("http://192.168.0.221:18080" + self.path, body, headers, method=self.command)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as answer:
+                self.send(answer.read().decode(), answer.status)
+        except urllib.error.HTTPError as e:
+            self.send(e.read().decode(), e.code)
+
+    def do_POST(self):
+        if mode("pihole-api") == "real":
+            self.pass_on()
+            return
+        with open(f"{CONTROL}/pihole-tries", "a") as f:
+            f.write("x")
+        given = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["password"]
+        good = given == mode("pihole-password") and mode("pihole-api") != "refuse"
+        session = {"valid": good, "sid": "made-up-session" if good else None}
+        self.send(json.dumps({"session": session}), 200 if good else 401)
+
+    def do_DELETE(self):
+        self.pass_on() if mode("pihole-api") == "real" else self.send("", 204)
+
+    def api(self):
+        behaviour = mode("pihole-api")
+        if behaviour == "slow":
+            time.sleep(20)
+        if behaviour == "nonsense":
+            self.send('{"queries": {"total": "<b>many</b>", "percent_blocked": -5}}')
+        elif behaviour == "refuse" or self.headers.get("X-FTL-SID") != "made-up-session":
+            self.send("{}", 401)
+        elif self.path == "/api/stats/summary":
+            self.send('{"queries": {"total": 4321, "percent_blocked": 12.5}}')
+        else:
+            self.send('{"blocking": "%s", "timer": null}' % ("disabled" if behaviour == "off" else "enabled"))
 
 
 class Mail(socketserver.StreamRequestHandler):
