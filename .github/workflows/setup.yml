@@ -1,0 +1,18 @@
+# Runs the set-up scripts for real on a machine that is thrown away afterwards.
+name: Set-up scripts
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  own-dns:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning setup/*.sh setup/test/*.sh
+      - run: docker build -q -t pi setup/test
+      - run: docker run -d --name pi --privileged --network none -v "$PWD/setup:/setup:ro" pi
+      - run: sleep 5; docker exec pi bash /setup/test/own-dns.sh

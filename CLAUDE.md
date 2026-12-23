@@ -93,8 +93,8 @@ installed the same day. Add these too (proposed, not tried):
 | Pi-hole page | HTTP | `http://100.109.203.88:8080/admin/` | Pi-hole or Tailscale on the Dell is down |
 
 **The Pi must not use Pi-hole for its own lookups.** If the Dell died, the Pi couldn't look up the mail server to say so. Before
-the router hands out Pi-hole, k runs `sudo bash own-dns.sh --apply` (`setup/own-dns.sh`) on the Pi and restarts it. Only its check
-mode has been tried. For the rest, and before Tailscale hands out Pi-hole, follow
+the router hands out Pi-hole, k runs `sudo bash own-dns.sh --apply` (`setup/own-dns.sh`) on the Pi and restarts it. GitHub
+tests it with the Pi's own network software. The first version failed on the Pi on 2026-12-23 and put the old settings back. For the rest, and before Tailscale hands out Pi-hole, follow
 [the steps in VaultServer](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md).
 
 - Add **Vault** once PDMLite is on the Dell. `/health` needs no key, so the Pi never needs one.
