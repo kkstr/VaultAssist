@@ -41,7 +41,7 @@ case "$#:$*" in
     0:) mode=check ;;
     1:--apply) mode=apply ;;
     "2:--apply --new-mail") mode=apply new_mail=yes ;;
-    1:--test-email) mode=test ;;
+    1:--test-email) mode=email ;;
     1:--show-dell-token) mode=token ;;
     1:--undo) mode=undo ;;
     *) usage ;;
@@ -55,13 +55,13 @@ has_docker() { docker compose version && systemctl is-active --quiet docker; }
 exists() { docker container inspect gatus >/dev/null 2>&1; }
 ours() { [ "$(docker container inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' gatus 2>/dev/null)" = gatus ]; }
 running() { [ "$(docker container inspect -f '{{.State.Running}}' gatus 2>/dev/null)" = true ]; }
-has_address() { ip -4 -o address show | grep -qF " inet $1/"; }
+has_address() { ip -4 -o address show | grep -F " inet $1/" >/dev/null; }
 listening() { # ADDRESS: something listens on our port there, or on all addresses.
     ss -Hltn "sport = :$port" | awk -v a="$1" -v p="$port" '{ l = $4; sub(/%[^:]*:/, ":", l) } l == a":"p || l == "0.0.0.0:"p || l == "*:"p || l == "[::]:"p { f = 1 } END { exit !f }'
 }
-free_or_ours() { ! listening "$1" || { ours && docker port gatus 8080/tcp | grep -qxF "$1:$port"; }; }
+free_or_ours() { ! listening "$1" || { ours && docker port gatus 8080/tcp | grep -xF "$1:$port" >/dev/null; }; }
 enough_disk() { [ "$(df -Pk /var/lib | awk 'NR==2 {print $4}')" -ge 1048576 ]; }
-healthy() { curl -fs --max-time 5 "http://$1:$port/health" | grep -q '"UP"'; }
+healthy() { curl -fs --max-time 5 "http://$1:$port/health" | grep '"UP"' >/dev/null; }
 private() { [ -s "$1" ] && [ "$(stat -c %a:%u "$1")" = 600:0 ]; }
 same() { cmp -s "$1" "$2"; }
 up_to_date() {
@@ -117,7 +117,7 @@ case $mode in
         { sed -n 's/^DELL_TOKEN=/The token for the Dell:  /p' "$secrets"; echo "It can only report the Dell's health and backups."; } >/dev/tty
         exit 0
         ;;
-    test)
+    email)
         [ -s "$pi_token" ] || fail "it isn't installed yet"
         push() { # The token goes in on standard input, so it is not on a command line.
             sed 's/^/Authorization: Bearer /' "$pi_token" |
