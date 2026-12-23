@@ -6,6 +6,7 @@ expect {
     "sends the alerts: " { send -- "$env(MAIL_USER)\r"; exp_continue }
     "not shown): " {
         incr tries
+        if {$tries > 3} { exit 3 }
         if {$tries == 1 && [info exists env(WRONG)]} { send -- "$env(WRONG)\r" } else { send -- "$env(MAIL_PASSWORD)\r" }
         exp_continue
     }

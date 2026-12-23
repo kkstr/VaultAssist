@@ -1,0 +1,12 @@
+# The dashboard's address. Installed by setup/dashboard.sh. Only these two addresses, never all of them.
+[Unit]
+Description=Address of the monitoring dashboard
+
+[Socket]
+ListenStream=192.168.0.221:80
+ListenStream=100.98.174.6:80
+# Works before Tailscale has its address, and also after it.
+FreeBind=yes
+
+[Install]
+WantedBy=sockets.target

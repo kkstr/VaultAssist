@@ -51,3 +51,7 @@ CLAUDE.local.md
 *.3[mM][fF]
 *.[dD][xX][fF]
 *.[dD][wW][gG]
+
+# Made by Python and by the browser test
+__pycache__/
+node_modules/
