@@ -1,7 +1,7 @@
 // Run inside the Uptime Kuma container by dashboard.sh here: a login, two monitors and an API key, as k would click them.
 const { io } = require("/app/node_modules/socket.io-client");
 const [user, password] = process.argv.slice(2);
-const socket = io("http://127.0.0.1:3001", { reconnection: false });
+const socket = io("http://127.0.0.1:3001", { reconnectionDelayMax: 1000 });
 const call = (name, ...values) => new Promise((resolve, reject) => {
   setTimeout(() => reject(new Error(name + " took too long")), 20000).unref();
   socket.emit(name, ...values, (answer) => (answer.ok ? resolve(answer) : reject(new Error(name + ": " + answer.msg))));
@@ -21,4 +21,4 @@ socket.on("connect", async () => {
     process.exit(0);
   } catch (e) { console.error(e.message); process.exit(1); }
 });
-socket.on("connect_error", (e) => { console.error(e.message); process.exit(1); });
+setTimeout(() => { console.error("Uptime Kuma did not start"); process.exit(1); }, 120000);

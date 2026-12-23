@@ -26,7 +26,7 @@ install_dashboard() { # OUTPUT-FILE SCRIPT ARGUMENTS
 new_kuma() { # up|down: a fresh one, so that its monitors are known
     sudo docker rm -fv uptime-kuma >/dev/null 2>&1 || true
     sudo docker volume rm uptime-kuma >/dev/null 2>&1 || true
-    sudo docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data --name uptime-kuma louislam/uptime-kuma:2 >/dev/null
+    sudo docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data -e UPTIME_KUMA_DB_TYPE=sqlite --name uptime-kuma louislam/uptime-kuma:2 >/dev/null
     within 90 curl -fs -o /dev/null http://127.0.0.1:3001/
     kuma_key=$(sudo docker exec -i -w /app uptime-kuma node - "$(openssl rand -hex 6)" "Aa1-$(openssl rand -hex 12)" "$1" <"$here/kuma-setup.js" | tail -1)
     [ -n "$kuma_key" ]
