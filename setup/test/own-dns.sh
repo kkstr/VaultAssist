@@ -75,10 +75,10 @@ status=0; bash "$script" || status=$?
 [ "$status" = 3 ]
 [ "$(state)" = "$before" ]
 
-step "Apply, twice"
+step "Apply, twice: saved, with the network as it was"
 bash "$script" --apply
 bash "$script" --apply
-state
+[ "$(state)" = "$before" ]
 
 step "After a restart it uses its own servers and nothing of the router's"
 restart_network
@@ -87,10 +87,15 @@ bash "$script"
 [ "$(grep -c '^nameserver' /etc/resolv.conf)" = 2 ]
 if grep -E '^nameserver (192|2001)' /etc/resolv.conf; then exit 1; fi
 
-step "Servers that don't know the name: refused, and the old settings come back"
+step "Undo"
 bash "$script" --undo
 restart_network
 [ "$(state)" = "$before" ]
+
+step "Servers that don't answer: refused. A failure half-way: the old settings come back"
+ip -n router address del 149.112.112.112/32 dev lo
+if bash "$script" --apply; then exit 1; fi
+ip -n router address add 149.112.112.112/32 dev lo
 sed 's/^name=.*/name=nothing.invalid/' "$script" > /tmp/broken.sh
 if bash /tmp/broken.sh --apply; then exit 1; fi
 restart_network

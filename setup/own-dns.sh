@@ -6,7 +6,8 @@
 #   sudo bash own-dns.sh --apply    set it on the wired and the Wi-Fi connection
 #   sudo bash own-dns.sh --undo     take DNS from the router again
 #
-# It keeps the connections up. Tailscale's settings are not touched.
+# The settings are only saved. They count from the next restart: once saved, NetworkManager won't apply them to a
+# connection that is up. Tailscale's settings are not touched.
 # Exit status: 0 all is as it should be, 3 something is missing (check only), 1 refused or failed.
 set -euo pipefail
 export LC_ALL=C
@@ -31,9 +32,7 @@ done
 [ "${#ids[@]}" -gt 0 ] || fail "neither eth0 nor wlan0 is connected"
 
 setting() { nmcli -g "$2" connection show "$1"; }
-in_use() { # DEVICE FIELDS
-    nmcli -g "${2-IP4.DNS,IP6.DNS}" device show "$1" | tr '|' '\n' | tr -d ' \\' | sed '/^$/d' | sort | paste -sd, -
-}
+in_use() { nmcli -g IP4.DNS,IP6.DNS device show "$1" | tr '|' '\n' | tr -d ' \\' | sed '/^$/d' | sort | paste -sd, -; }
 wanted=$(tr ',' '\n' <<<"$servers" | sort | paste -sd, -)
 saved_right() {
     [ "$(setting "$1" ipv4.dns | tr -d ' ')" = "$servers" ] &&
@@ -46,11 +45,7 @@ check() {
     local i
     for i in "${!ids[@]}"; do
         result "$(yes_if saved_right "${ids[i]}")" "${devices[i]} is set to use only $servers"
-        # The router's IPv6 server stays on a connection that is up, until it is made again. So right after the change
-        # only IPv4 is judged, and the check after the restart judges both.
-        if [ "$mode" = apply ]; then
-            result "$(yes_if test "$(in_use "${devices[i]}" IP4.DNS)" = "$wanted")" "and does so now for IPv4 (it has $(in_use "${devices[i]}"))"
-        else
+        if [ "$mode" = check ]; then
             result "$(yes_if test "$(in_use "${devices[i]}")" = "$wanted")" "and does so now (it has $(in_use "${devices[i]}"))"
         fi
     done
@@ -65,35 +60,40 @@ if [ "$mode" = check ]; then
 fi
 [ "$(id -u)" -eq 0 ] || fail "--$mode needs sudo"
 
-put() { # ID DEVICE SERVERS IGNORE4 IGNORE6
-    nmcli connection modify "$1" ipv4.dns "$3" ipv4.ignore-auto-dns "$4" ipv6.ignore-auto-dns "$5"
-    nmcli device reapply "$2" >/dev/null
+put() { # ID SERVERS IGNORE4 IGNORE6
+    nmcli connection modify "$1" ipv4.dns "$2" ipv4.ignore-auto-dns "$3" ipv6.ignore-auto-dns "$4"
 }
+# Only a checksum of the Wi-Fi password, to see that saving kept it.
+password() { nmcli -s -g 802-11-wireless-security.psk connection show "$1" 2>/dev/null | sha256sum; }
 if [ "$mode" = undo ]; then
-    for i in "${!ids[@]}"; do put "${ids[i]}" "${devices[i]}" "" no no; done
-    echo "Done. DNS comes from the router again."
+    for id in "${ids[@]}"; do put "$id" "" no no; done
+    echo "Done. DNS comes from the router again after a restart: sudo reboot"
     exit 0
 fi
 
 for server in ${servers//,/ }; do
     timeout 5 bash -c "exec 3<>/dev/tcp/$server/53" 2>/dev/null || fail "$server doesn't answer. Nothing was changed"
 done
-old=()
+old=() passwords=()
 for id in "${ids[@]}"; do
     old+=("$(setting "$id" ipv4.dns | tr -d ' ')|$(setting "$id" ipv4.ignore-auto-dns)|$(setting "$id" ipv6.ignore-auto-dns)")
+    passwords+=("$(password "$id")")
 done
 put_back() {
     local i dns ignore4 ignore6
     echo "It failed. Putting the old settings back." >&2
     for i in "${!ids[@]}"; do
         IFS='|' read -r dns ignore4 ignore6 <<<"${old[i]}"
-        put "${ids[i]}" "${devices[i]}" "$dns" "$ignore4" "$ignore6" || true
+        put "${ids[i]}" "$dns" "$ignore4" "$ignore6" || true
     done
 }
 trap put_back EXIT
-for i in "${!ids[@]}"; do put "${ids[i]}" "${devices[i]}" "$servers" yes yes; done
-sleep 5
+for id in "${ids[@]}"; do put "$id" "$servers" yes yes; done
 check
+for i in "${!ids[@]}"; do
+    result "$(yes_if test "$(password "${ids[i]}")" = "${passwords[i]}")" "${devices[i]} kept its password, if it has one"
+done
 [ "$problems" -eq 0 ] || exit 1
 trap - EXIT
-echo "Done. Restart the Pi, so that Tailscale takes over the new servers, and the router's IPv6 one goes: sudo reboot"
+echo "Saved. It counts after a restart: sudo reboot"
+echo "Then check it with: bash own-dns.sh"
