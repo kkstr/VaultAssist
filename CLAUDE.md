@@ -1,0 +1,109 @@
+# VaultAssist
+
+How k's Raspberry Pi, `raspi`, is set up, and everything needed to rebuild it from a blank SD card. The Pi watches the vault and
+sends an alert when something stops. It is also a second way into the home network.
+
+Read [the ecosystem file](https://github.com/kkstr/VaultServer/blob/main/docs/ecosystem.md) first, unless the same text is already
+loaded from the folder above. It has the rules for every machine, and how the Pi, the Dell and the main PC work together.
+
+**Nothing may depend on the Pi.** If it dies, the vault must keep working. SD cards wear out, so no vault files and no only copy of
+a backup go on it.
+
+**Current stage: nothing built yet.** This file is the plan. k has set up the Pi by hand, and its monitoring works.
+
+## The Pi as last seen (2026-12-23)
+
+Taken from k's screenshots and messages. Check it on the machine before relying on it.
+
+| | |
+| --- | --- |
+| Hardware | Model, memory and storage not recorded |
+| System | Raspberry Pi OS assumed, host name `raspi`, user `krist` with `sudo` |
+| SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf` |
+| Tailscale | Running. Its addresses aren't recorded |
+| Uptime Kuma | Version 2 in Docker, at `http://raspi:3001`, with data in the Docker volume `uptime-kuma` |
+| Alerts | Email through Gmail with an app password. k's test email arrived |
+| Monitor | The Dell, TCP port 22 on `100.109.203.88`, as suggested to k. Not confirmed |
+
+It was started with this command, so it isn't in a Compose file yet:
+
+```bash
+sudo docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data --name uptime-kuma louislam/uptime-kuma:2
+```
+
+**Not confirmed:** whether the old user `raspi` is gone, whether Tailscale key expiry is off, whether the Pi is wired, and whether
+alerts apply to every monitor.
+
+## What k has decided
+
+- The Pi has its own repository, for restoring and documentation.
+- Alerts go by email. SSH passwords are off.
+
+Its role as watchdog was Claude's suggestion, and k set it up that way. Everything below is Claude's proposal.
+
+## Planned layout
+
+```text
+VaultAssist/
+├─ CLAUDE.md         this file
+├─ README.md         what the Pi does, its addresses and ports
+├─ RESTORE.md        rebuild from a blank SD card
+├─ CHANGELOG.md      what changed on the machine, when and why
+├─ setup/            scripts for the user, SSH, Tailscale, Docker and updates
+├─ uptime-kuma/      Compose file, and a list of the monitors and alerts
+└─ .env.example      names of the secrets needed, with no values
+```
+
+## What to build, in order
+
+### 1. Record the machine
+
+- Look at it with read-only commands and correct the table above.
+- Add a `.gitignore` for `.env` files, keys and databases before anything else is committed.
+- Write `setup/` scripts that are safe to run twice, and `RESTORE.md`. Say in `RESTORE.md` which steps have been tried.
+- **Done when** someone could rebuild the Pi from this repository and Dashlane alone.
+
+### 2. Put Uptime Kuma in a Compose file
+
+- Reuse the existing `uptime-kuma` volume by marking it `external`. Otherwise Compose makes a new, empty one, and the login, monitors
+  and alerts seem to be gone.
+- Copy the volume before the change, with the container stopped.
+- **Done when** the same monitors and alerts are there after the switch and after a restart.
+
+### 3. Watch the vault itself
+
+| Monitor | Type | Address | Tells you |
+| --- | --- | --- | --- |
+| Dell | TCP port | `100.109.203.88`, port 22 | The Dell is off or unreachable |
+| Vault | HTTP | `http://100.109.203.88:7300/health` | PDMLite stopped although the Dell is up |
+| Internet | Ping | A public address | The home connection was down. The email comes late |
+| Nightly backup | Push | Kuma makes the address | No backup finished |
+
+- Add **Vault** once PDMLite is on the Dell. `/health` needs no key, so the Pi never needs one.
+- Add **Nightly backup** once backups are connected. The Dell calls the push address after a good backup, and Kuma alerts when the
+  call doesn't come. Treat that address as a secret, and set it up in VaultServer.
+- PDMLite also shows backup and damage warnings on its web page. The Pi doesn't see those.
+- **Done when** stopping the vault on purpose sends a "down" email, and starting it sends an "up" one.
+
+### 4. Keep a copy of Kuma's settings
+
+- The volume holds the monitors, the login and the Gmail app password. Treat a copy as a secret: never commit it.
+- Store it encrypted, and not only on the Pi. Once the Dell has backups, it can go there.
+- **Done when** Kuma has been restored from that copy once.
+
+### 5. Optional, only if k asks
+
+- **Backup way in:** let the Pi pass Tailscale traffic to the home network, so that other devices are reachable when the Dell is off.
+- **Waking machines:** send Wake-on-LAN to the main PC, or to the Dell if it is turned on there.
+- **UPS watcher:** if k buys a rack UPS, tell the Dell to shut down safely in a long power cut.
+- **Tie-breaker vote** for Proxmox, only if k ever runs two Proxmox machines.
+- **Outside check:** something not at home that notices when the whole house is offline, because the Pi can't report that itself.
+
+## Working here
+
+- Look before changing, and show k each change to the machine before it is made.
+- Anything that needs `sudo` goes in a script here for k to read and run. That includes Docker, because Docker access amounts to
+  full control of the machine.
+- Never change SSH and Tailscale in one go. Keep a second session open.
+- Keep it light. New services belong on the Dell unless they have to work while the Dell is down.
+- If the change isn't in this repository, it isn't finished.
