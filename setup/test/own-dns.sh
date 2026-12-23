@@ -2,13 +2,13 @@
 # Tests own-dns.sh inside the container of the Dockerfile here: a made-up router that hands out its own DNS,
 # and connections stored the way the Pi stores them. Only for GitHub Actions.
 set -Eeuo pipefail
-trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2' ERR
+trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2; ip -br address; ip netns exec router ip -br address; journalctl -u NetworkManager --no-pager -o cat | tail -45; tail -25 /tmp/dnsmasq.log' ERR
 script=/setup/own-dns.sh
 step() { echo; echo "== $*"; }
 
 step "A router, and the two connections"
 ip netns add router
-ip link add br0 netns router type bridge
+ip link add br0 netns router type bridge forward_delay 0
 for card in eth0 wlan0; do
     ip link add "$card" type veth peer name "r-$card" netns router
     ip -n router link set "r-$card" master br0 up
@@ -19,7 +19,7 @@ ip -n router address add 192.168.0.1/24 dev br0
 ip -n router address add 2001:db8:1::1/64 dev br0 nodad
 for server in 9.9.9.9 149.112.112.112; do ip -n router address add "$server/32" dev lo; done
 ip netns exec router sysctl -qw net.ipv6.conf.all.forwarding=1
-ip netns exec router dnsmasq --no-resolv --no-hosts --address=/smtp.gmail.com/192.0.2.25 --interface=br0 --interface=lo \
+ip netns exec router dnsmasq --no-resolv --no-hosts --no-ping --log-dhcp --log-facility=/tmp/dnsmasq.log --address=/smtp.gmail.com/192.0.2.25 --interface=br0 --interface=lo \
     --dhcp-range=192.168.0.100,192.168.0.200,1h --dhcp-range=2001:db8:1::,ra-stateless --enable-ra \
     "--dhcp-option=option6:dns-server,[2001:db8:1::1]"
 connection() { # CARD UUID IPV6
@@ -56,6 +56,9 @@ restart_network() { # What a restart of the machine does to the connections.
 }
 state() { for c in eth0 wlan0; do nmcli -g GENERAL.CONNECTION,IP4.DNS,IP6.DNS device show "$c"; done; cat /etc/resolv.conf; }
 netplan generate
+# The ones NetworkManager made by itself before that.
+systemctl stop NetworkManager
+rm -f /run/NetworkManager/system-connections/Wired*
 ls -l /run/NetworkManager/system-connections
 restart_network
 nmcli device
