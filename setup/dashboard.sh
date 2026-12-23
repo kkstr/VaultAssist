@@ -130,8 +130,11 @@ if [ "$ask" = yes ]; then
     get() { # FILE SOURCE PROMPT
         local typed
         while true; do
+            # Off before a prompt is shown, so that nothing pasted straight after it can appear.
+            stty -echo </dev/tty
             printf '%s (it is not shown; Enter to skip): ' "$3" >/dev/tty
-            IFS= read -rs typed </dev/tty
+            IFS= read -r typed </dev/tty
+            stty echo </dev/tty
             echo >/dev/tty
             (umask 077; printf '%s' "$typed" >"$trial/$1")
             [ -n "$typed" ] || return 0
