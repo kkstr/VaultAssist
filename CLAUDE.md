@@ -16,7 +16,7 @@ on it is `setup/own-dns.sh`. [README.md](README.md) records the machine. There i
 
 - The Pi has its own repository, for restoring and documentation.
 - Alerts go by email. SSH passwords are off.
-- **The Pi only monitors** (2026-12-23). No Pi-hole, agents or tests run on it. This replaces k's leave, earlier the same day,
+- **The Pi monitors, and is the backup way into the home network** (2026-12-24). No Pi-hole, agents or tests run on it (2026-12-23). This replaces k's leave, earlier the same day,
   to run and test code on it. GitHub tests the scripts, in `.github/workflows/setup.yml`.
 - Pi-hole runs on the Dell, and the Pi only watches it (2026-12-23).
 
@@ -78,9 +78,17 @@ The two Pi-hole monitors have not been tried.
 - Store it encrypted, and not only on the Pi. Once the Dell has backups, it can go there.
 - **Done when** Kuma has been restored from that copy once.
 
-### 5. Optional, only if k asks
+### 5. Backup way in
 
-- **Backup way in:** let the Pi pass Tailscale traffic to the home network, so that other devices are reachable when the Dell is off.
+k wants this (2026-12-24). How is Claude's proposal, and it is not set up yet. Today only the Pi itself can be reached, with
+`ssh krist@raspi`.
+
+- Let the Pi pass Tailscale traffic to the home network, so that other devices are reachable when the Dell is off.
+- It needs a script that k runs with `sudo`, and k's approval of the route in Tailscale's admin page.
+- **Done when** k has opened the modem's page through the Pi from outside the home, with the Dell off.
+
+### 6. Optional, only if k asks
+
 - **Waking machines:** send Wake-on-LAN to the main PC, or to the Dell if it is turned on there.
 - **UPS watcher:** if k buys a rack UPS, tell the Dell to shut down safely in a long power cut.
 - **Tie-breaker vote** for Proxmox, only if k ever runs two Proxmox machines.
