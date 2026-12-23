@@ -2,11 +2,17 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
-## Not on the Pi yet
+## 2026-12-24
 
-- Gatus and home-watch, with `setup/gatus.sh`. Move this entry down, with the date, once k has run it.
-- The dashboard, with `setup/dashboard.sh`. The same goes for it.
-- Automatic security updates, with `setup/auto-updates.sh`. The same goes for them.
+k ran these, from commit `63324b9`:
+
+- Gatus and home-watch, with `setup/gatus.sh`. The first test email went to a mistyped address, so k entered the mail settings
+  again with `--new-mail`. The second one arrived.
+- The dashboard, with `setup/dashboard.sh`, with keys for Pi-hole and Uptime Kuma.
+- Automatic security updates, with `setup/auto-updates.sh`.
+
+Checked afterwards from the main PC: every check in Gatus was good, the Dell reported its health, the dashboard answered at home
+and over Tailscale, and Uptime Kuma still ran. The Pi has not been restarted since.
 
 ## 2026-12-23
 

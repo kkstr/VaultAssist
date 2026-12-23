@@ -1,8 +1,8 @@
 # Gatus and home-watch on the Pi
 
 Gatus checks the Dell, the vault, Pi-hole, the internet and the modem, and sends an email when something stays wrong.
-home-watch is a small script beside it that notices new devices and reports internet outages once they are over. **Not
-installed yet.** k asked for this (2026-12-24). The limits, names and texts are Claude's proposal.
+home-watch is a small script beside it that notices new devices and reports internet outages once they are over. On the
+Pi since 2026-12-24. k asked for this (2026-12-24). The limits, names and texts are Claude's proposal.
 
 | | |
 | --- | --- |
@@ -123,6 +123,9 @@ ssh -t krist@raspi "sudo bash VaultAssist/setup/gatus.sh --show-dell-token"
 Until the Dell pushes, expect one email about Dell health 20 minutes after installing. To switch the backup check on, change
 `enabled: false` to `true` in `config.yaml` and install again.
 
+**If the test email doesn't arrive,** look in Gmail's Sent folder at the address it went to. The script checks the sender's address
+and password, but can't notice a mistyped receiver. Enter them again with `--apply --new-mail`.
+
 ## Updating Gatus
 
 1. Read the [release notes](https://github.com/TwiN/gatus/releases). Check again what it does with an email that fails.
@@ -134,7 +137,8 @@ Until the Dell pushes, expect one email about Dell health 20 minutes after insta
 
 GitHub runs the script on a throwaway arm64 machine with the real Gatus image and stand-ins for the Dell, Pi-hole, the modem, the
 internet and Gmail: a wrong password, each thing down, slow or answering nonsense, outages, new devices, a late Tailscale address, a
-restart of Docker, and removing it. **Not tried:** the Pi itself, real Gmail, a real modem, and real phones.
+restart of Docker, and removing it. On the Pi, every check was good and a test
+email arrived through Gmail (2026-12-24). **Not tried there:** a real fault, a restart of the Pi, and a new device.
 
 The Pi's kernel starts with memory limits for containers switched off, so Docker ignores `mem_limit` there. Gatus is held
 by a limit on its own process instead.

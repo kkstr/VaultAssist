@@ -5,8 +5,8 @@ and what k has decided, are in [CLAUDE.md](CLAUDE.md).
 
 | | |
 | --- | --- |
-| [gatus/](gatus/README.md) | Gatus and home-watch: what is checked, the emails, new devices, and how to install them. Not installed yet |
-| [dashboard/](dashboard/README.md) | One page over all monitoring, at `http://raspi`. Not installed yet |
+| [gatus/](gatus/README.md) | Gatus and home-watch: what is checked, the emails, new devices, and how to install them. On the Pi since 2026-12-24 |
+| [dashboard/](dashboard/README.md) | One page over all monitoring, at `http://raspi`. On the Pi since 2026-12-24 |
 | [setup/](setup) | Scripts that k runs with `sudo`. Without `--apply` they only check |
 | [RESTORE.md](RESTORE.md) | How to rebuild the Pi from a blank SD card. Never tried as a whole |
 | [CHANGELOG.md](CHANGELOG.md) | What changed on the Pi |
@@ -27,12 +27,14 @@ prints most of it again. From this folder, with VaultServer cloned beside it, in
 | Its own DNS | Quad9 on both connections, set by `setup/own-dns.sh`. Tailscale handles lookups and passes them on to the system's, because the Tailscale account has no DNS server set |
 | SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf` |
 | Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
-| Updates | Automatic security updates are **off** until k runs `setup/auto-updates.sh`. None waiting on 2026-12-23 |
+| Updates | Automatic security updates are on, without automatic restart, set by `setup/auto-updates.sh` (2026-12-24). No automatic run has been seen yet |
+| Gatus | v5.38.0 in Docker, port 3002, with home-watch every 5 minutes. A test email arrived |
+| Dashboard | Port 80, with Pi-hole's numbers and Kuma's count |
 | Claude Code | 2.1.357, installed for `krist` |
 | Uptime Kuma | From k's messages: version 2 in Docker, at `http://raspi:3001`, with data in the Docker volume `uptime-kuma` |
 | Alerts | From k's messages: email through Gmail with an app password. k's test email arrived |
 | Containers | The kernel starts with `cgroup_disable=memory`, so memory limits for containers do nothing |
-| Monitor | The Dell, TCP port 22 on `100.109.203.88`, as suggested to k. Not confirmed |
+| Kuma's monitors | One, and it was fine on 2026-12-24. Suggested to k: the Dell, TCP port 22 on `100.109.203.88`. Not confirmed that it is this one |
 
 `setup/own-dns.sh` was applied on 2026-12-23. After a restart, Gmail's mail server was reachable, and Uptime Kuma and
 Tailscale came back. GitHub tests the script with the Pi's own network software.
