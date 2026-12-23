@@ -118,7 +118,7 @@ for how in slow nonsense; do
 done
 fails is '[.. | strings | select(test("many"))] | length > 0'
 behave pihole-api off; case_of "blocking switched off" "Blocking is switched off" problem; behave pihole-api ok; fine_again
-: >"$control/pihole-tries"
+sudo rm -f "$control/pihole-tries"
 behave pihole-api refuse; case_of "password no longer right" "refuses the dashboard's password" unsure
 sleep 15
 [ "$(wc -c <"$control/pihole-tries")" = 1 ] # It doesn't keep trying, which would lock out k.
@@ -265,6 +265,7 @@ fails test -e /usr/local/lib/vaultassist-dashboard
 curl -fs -o /dev/null http://127.0.0.1:3002/health
 curl -fs -o /dev/null http://127.0.0.1:3001/
 sudo bash "$script" --undo
+sudo systemctl start home-watch.timer
 sudo bash "$work/copy/setup/gatus.sh"
 
 echo; echo "ALL PASSED"
