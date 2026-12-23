@@ -37,14 +37,14 @@ Keep that session open until a second one works.
 ## 2. Tailscale
 
 First delete the old `raspi` in [Tailscale's admin page](https://login.tailscale.com/admin/machines), or the new one becomes `raspi-1`.
-Install it as [Tailscale describes for Debian 13](https://tailscale.com/kb/1626/install-debian-trixie), then:
+Install it as [Tailscale describes for Debian](https://tailscale.com/download/linux), then:
 
 ```bash
 sudo tailscale up --ssh
 sudo tailscale set --auto-update
 ```
 
-In the admin page, switch key expiry off for it, and set its address to `100.98.174.6` (**Edit machine IPv4**). If that isn't possible, put the
+In the admin page, switch key expiry off for it, and change its IPv4 address to `100.98.174.6` in the menu beside its name. If that isn't possible, put the
 new address in `gatus/compose.yaml`, `setup/gatus.sh`, `dashboard/dashboard.socket` and the Dell's setting for its pushes.
 
 ## 3. Its own DNS, and updates
