@@ -17,6 +17,7 @@ for (const [width, height, size] of lose ? [[390, 844, "phone"]] : [[390, 844, "
       execSync(command);
       await tab.waitForFunction(() => document.getElementById("text").textContent.includes("can't reach the Pi"), null, { timeout: 70000 });
       if (!(await tab.evaluate(() => document.body.classList.contains("lost")))) failures.push("not marked as lost");
+      if (await tab.evaluate(() => [...document.querySelectorAll(".mark")].some((m) => m.textContent !== "?"))) failures.push("something still looks certain");
     }
     if (await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth)) failures.push(`${size}: wider than the screen`);
     if (await tab.locator("button, input, form").count()) failures.push("there is something to press");
