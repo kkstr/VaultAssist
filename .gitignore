@@ -1,0 +1,53 @@
+# Secrets. .env.example holds names only and is kept.
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+id_rsa
+id_ecdsa
+id_ed25519
+kuma-backup*
+
+# Databases
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+
+# Backups and dumps. A copy of the Uptime Kuma volume holds the Gmail app password
+backups/
+*.bak
+*.dump
+*.sql
+*.tar
+*.tar.*
+*.tgz
+*.zip
+*.7z
+
+# Personal Claude Code settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# CAD files, which belong in the vault
+*.[sS][lL][dD][pP][rR][tT]
+*.[sS][lL][dD][aA][sS][mM]
+*.[sS][lL][dD][dD][rR][wW]
+*.[sS][lL][dD][lL][fF][pP]
+*.[pP][rR][tT][dD][oO][tT]
+*.[aA][sS][mM][dD][oO][tT]
+*.[dD][rR][wW][dD][oO][tT]
+*.[sS][tT][eE][pP]
+*.[sS][tT][pP]
+*.[iI][gG][eE][sS]
+*.[iI][gG][sS]
+*.[sS][tT][lL]
+*.[xX]_[tTbB]
+*.3[mM][fF]
+*.[dD][xX][fF]
+*.[dD][wW][gG]
