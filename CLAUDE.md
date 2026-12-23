@@ -9,20 +9,25 @@ loaded from the folder above. It has the rules for every machine, and how the Pi
 **Nothing may depend on the Pi.** If it dies, the vault must keep working. SD cards wear out, so no vault files and no only copy of
 a backup go on it.
 
-**Current stage: nothing built yet.** This file is the plan. k has set up the Pi by hand, and its monitoring works.
+**Current stage: the machine is recorded, and nothing is built yet.** This file is the plan. k has set up the Pi by hand, and its monitoring works.
 
 ## The Pi as last seen (2026-12-23)
 
-Taken from k's screenshots and messages. Check it on the machine before relying on it.
+Seen on the machine, read-only and without `sudo`, except where it says otherwise. VaultServer's `setup/record-machine.sh` prints
+most of it again: `ssh krist@raspi bash -s < ../VaultServer/setup/record-machine.sh`. Check it before relying on it.
 
 | | |
 | --- | --- |
-| Hardware | Model, memory and storage not recorded |
-| System | Raspberry Pi OS assumed, host name `raspi`, user `krist` with `sudo` |
+| Hardware | Raspberry Pi 4 Model B Rev 1.4, 4 GB memory, 64 GB SD card with 47 GB free |
+| System | Debian 13 (trixie) with the Raspberry Pi kernel, host name `raspi`, user `krist` with `sudo`, Australia/Sydney |
+| Users | Only `root` and `krist` have a login shell. There is no user `raspi` that can log in |
+| Addresses | By DHCP at home: `192.168.0.221` wired and `192.168.0.222` on Wi-Fi, both connected. `100.98.174.6` on Tailscale |
 | SSH | Keys only, set in `/etc/ssh/sshd_config.d/00-keys-only.conf` |
-| Tailscale | Running. Its addresses aren't recorded |
-| Uptime Kuma | Version 2 in Docker, at `http://raspi:3001`, with data in the Docker volume `uptime-kuma` |
-| Alerts | Email through Gmail with an app password. k's test email arrived |
+| Tailscale | 1.106.6, updates itself, key expiry off. Tailscale SSH is on, so Tailscale logins don't use the SSH key |
+| Updates | Automatic security updates are **off**. None waiting on 2026-12-23 |
+| Claude Code | 2.1.357, installed for `krist` |
+| Uptime Kuma | From k's messages: version 2 in Docker, at `http://raspi:3001`, with data in the Docker volume `uptime-kuma` |
+| Alerts | From k's messages: email through Gmail with an app password. k's test email arrived |
 | Monitor | The Dell, TCP port 22 on `100.109.203.88`, as suggested to k. Not confirmed |
 
 It was started with this command, so it isn't in a Compose file yet:
@@ -31,13 +36,14 @@ It was started with this command, so it isn't in a Compose file yet:
 sudo docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data --name uptime-kuma louislam/uptime-kuma:2
 ```
 
-**Not confirmed:** whether the old user `raspi` is gone, whether Tailscale key expiry is off, whether the Pi is wired, and whether
-alerts apply to every monitor.
+**Not confirmed:** whether alerts apply to every monitor, whether the router reserves the home addresses, and what the SSH settings
+in effect are (that needs `sudo`).
 
 ## What k has decided
 
 - The Pi has its own repository, for restoring and documentation.
 - Alerts go by email. SSH passwords are off.
+- Code may be run and tested on the Pi. Tests stay in their own folder, without `sudo`, and leave Uptime Kuma alone (proposed).
 
 Its role as watchdog was Claude's suggestion, and k set it up that way. Everything below is Claude's proposal.
 
@@ -58,8 +64,7 @@ VaultAssist/
 
 ### 1. Record the machine
 
-- Look at it with read-only commands and correct the table above.
-- Add a `.gitignore` for `.env` files, keys and databases before anything else is committed.
+- Turn on automatic security updates, as on the Dell (proposed). k runs it, because it needs `sudo`.
 - Write `setup/` scripts that are safe to run twice, and `RESTORE.md`. Say in `RESTORE.md` which steps have been tried.
 - **Done when** someone could rebuild the Pi from this repository and Dashlane alone.
 
