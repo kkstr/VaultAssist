@@ -115,7 +115,7 @@ class PiHole(Http):
     def pass_on(self):
         """To a real Pi-hole in Docker."""
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)) or None
-        headers = {k: v for k, v in self.headers.items() if k in ("X-FTL-SID", "Content-Type")}
+        headers = {k: v for k, v in self.headers.items() if k.lower() in ("x-ftl-sid", "content-type")}
         request = urllib.request.Request("http://192.168.0.221:18080" + self.path, body, headers, method=self.command)
         try:
             with urllib.request.urlopen(request, timeout=10) as answer:

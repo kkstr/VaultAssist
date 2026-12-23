@@ -26,6 +26,7 @@ KUMA = "http://127.0.0.1:3001"
 PIHOLE = "http://100.109.203.88:8080"  # Over Tailscale, which encrypts the password on its way.
 GATUS_CONFIG = "/etc/vaultassist/gatus/config.yaml"
 HOME_WATCH = "/run/vaultassist/home-watch.json"
+HEAT = "/sys/class/thermal/thermal_zone0/temp"
 CLOCK_IS_SET = "/run/systemd/timesync/synchronized"
 FILES = os.path.dirname(os.path.realpath(__file__))
 TIMEOUT = 5
@@ -258,15 +259,18 @@ def fetch_kuma():
 
 
 def fetch_pi():
-    with open("/sys/class/thermal/thermal_zone0/temp") as f:
-        heat = int(f.read()) / 1000
+    try:
+        with open(HEAT) as f:
+            heat = number(int(f.read()) / 1000, -40, 150)
+    except (OSError, ValueError):
+        heat = None
     disk = os.statvfs("/")
     with open("/proc/meminfo") as f:
         memory = {line.split(":")[0]: int(line.split()[1]) for line in f}
     with open("/proc/uptime") as f:
         uptime = float(f.read().split()[0])
     return {
-        "heat": number(heat, -40, 150),
+        "heat": heat,
         "disk_used": 100 * (1 - disk.f_bavail / disk.f_blocks),
         "disk_free": disk.f_bavail * disk.f_frsize / 1e9,
         "memory_free": 100 * memory["MemAvailable"] / memory["MemTotal"],
@@ -443,7 +447,10 @@ def build(sources, first_seen):
             if bad:
                 r.tell(PROBLEM, sentence)
 
-        limit("Temperature", f"{pi['heat']:.0f} °C", pi["heat"] >= HOT, "The Pi is too hot")
+        if pi["heat"] is None:
+            r.line("Temperature", "Not known", age, UNSURE)
+        else:
+            limit("Temperature", f"{pi['heat']:.0f} °C", pi["heat"] >= HOT, "The Pi is too hot")
         limit("SD card", f"{pi['disk_used']:.0f}% full, {pi['disk_free']:.0f} GB free", pi["disk_used"] >= FULL, "The Pi's SD card is nearly full")
         limit("Memory", f"{pi['memory_free']:.0f}% free", pi["memory_free"] < LOW_MEMORY, "The Pi is short of memory")
         days, hours = divmod(int(pi["uptime"] // 3600), 24)

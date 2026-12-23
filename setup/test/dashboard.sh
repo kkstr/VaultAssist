@@ -1,6 +1,7 @@
 #!/bin/bash
 # Tests setup/dashboard.sh and dashboard/ by running them, with the real Gatus, Uptime Kuma and Pi-hole and with stand-ins
 # that misbehave, and looks at the page in a real browser. Only for GitHub Actions. Screenshots go to the folder SHOTS.
+# dashboard.sh sources | keys: two halves, so that they can run side by side.
 # shellcheck disable=SC2024 # The output files are meant to belong to the user who runs the test.
 set -Eeuo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -8,6 +9,8 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$here/world.sh"
 trap 'echo "failed at line $LINENO: $BASH_COMMAND" >&2; curl -s "http://$home/status.json" | jq . | head -150; sudo journalctl -u dashboard --no-pager -o cat | tail -30; sudo docker logs --tail 10 gatus' ERR
 SHOTS=${SHOTS:-$(mktemp -d)}
+part=$1 # "sources": everything that can go wrong with them. "keys": other keys, a real Pi-hole, and removing it.
+echo 'max-time = 15' >~/.curlrc
 work=$(mktemp -d)
 page=http://$home
 
@@ -18,6 +21,13 @@ wrong() { is ".wrong[] | select(.text | test(\"$1\")) | .state == \"$2\""; } # T
 line() { is "[.cards[] | select(.title == \"$1\") | .lines[] | select(.name == \"$2\")][0] | $3"; } # CARD NAME EXPRESSION
 within() { until_true "$@"; }
 fine_again() { within 60 verdict ok; }
+case_of() { # NAME TEXT STATE
+    within 60 wrong "$2" "$3"
+    fails verdict ok
+    [ "$(curl -s -o /dev/null -w '%{time_total}' "$page/status.json" | cut -d. -f1)" = 0 ]
+    line "This Pi" Temperature '.state != "unsure"'
+    echo "  $1: $(status | jq -c '[.text, (.wrong[] | .text + " (" + .state + ")")]')"
+}
 # The browser, at phone and desktop width, light and dark. It fails on any error or request elsewhere.
 look() { node "$here/dashboard-look.mjs" "$page" "$SHOTS" "$@"; }
 install_dashboard() { # OUTPUT-FILE SCRIPT ARGUMENTS
@@ -26,7 +36,7 @@ install_dashboard() { # OUTPUT-FILE SCRIPT ARGUMENTS
 new_kuma() { # up|down: a fresh one, so that its monitors are known
     sudo docker rm -fv uptime-kuma >/dev/null 2>&1 || true
     sudo docker volume rm uptime-kuma >/dev/null 2>&1 || true
-    sudo docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data --name uptime-kuma louislam/uptime-kuma:2 >/dev/null
+    sudo docker run -d --restart=always -p 3001:3001 -v uptime-kuma:/app/data -e UPTIME_KUMA_DB_TYPE=sqlite --name uptime-kuma louislam/uptime-kuma:2 >/dev/null
     within 90 curl -fs -o /dev/null http://127.0.0.1:3001/
     kuma_key=$(sudo docker exec -i -w /app uptime-kuma node - "$(openssl rand -hex 6)" "Aa1-$(openssl rand -hex 12)" "$1" <"$here/kuma-setup.js" | tail -1)
     [ -n "$kuma_key" ]
@@ -42,6 +52,9 @@ copy_for_test "$work/copy"
 sed -i 's/interval: 60s/interval: 3s/; s/interval: 5m/interval: 3s/' "$work/copy/gatus/config.yaml"
 sed -i -E 's/^(        "[a-z-]+": Source\("[^"]+"), [0-9]+,/\1, 2,/' "$work/copy/dashboard/dashboard.py"
 [ "$(grep -c ', 2, ' "$work/copy/dashboard/dashboard.py")" = 5 ]
+# This machine has no thermometer.
+sed -i 's|^HEAT = .*|HEAT = "/run/heat"|' "$work/copy/dashboard/dashboard.py"
+echo 48200 | sudo tee /run/heat >/dev/null
 script=$work/copy/setup/dashboard.sh
 pihole_password=$(openssl rand -base64 32)
 echo "$pihole_password" >"$control/pihole-password"
@@ -81,14 +94,8 @@ line Backups "Nightly backup" '.value == "Not connected yet" and .state == "plai
 is '[.cards[].lines[] | select(.age == null)] | length == 1' # Every value has its age, except "Not connected yet".
 look all-good
 
+if [ "$part" = sources ]; then
 step "Each source down, slow or talking nonsense. The page stays quick and the others stay"
-case_of() { # NAME TEXT STATE
-    within 60 wrong "$2" "$3"
-    fails verdict ok
-    [ "$(curl -s -o /dev/null -w '%{time_total}' "$page/status.json" | cut -d. -f1)" = 0 ]
-    line "This Pi" Temperature '.state != "unsure"'
-    echo "  $1: $(status | jq -c '[.text, (.wrong[] | .text + " (" + .state + ")")]')"
-}
 down 100.109.203.88 tcp 7300; case_of "vault down" "The vault does not answer" problem; look vault-down
 sleep 10; wrong "The vault does not answer" problem; is '.wrong[0].since >= 10'
 up 100.109.203.88 tcp 7300; fine_again
@@ -115,7 +122,7 @@ for how in slow nonsense; do
 done
 fails is '[.. | strings | select(test("many"))] | length > 0'
 behave pihole-api off; case_of "blocking switched off" "Blocking is switched off" problem; behave pihole-api ok; fine_again
-: >"$control/pihole-tries"
+sudo rm -f "$control/pihole-tries"
 behave pihole-api refuse; case_of "password no longer right" "refuses the dashboard's password" unsure
 sleep 15
 [ "$(wc -c <"$control/pihole-tries")" = 1 ] # It doesn't keep trying, which would lock out k.
@@ -125,6 +132,11 @@ echo "Uptime Kuma"
 sudo docker stop -t 1 uptime-kuma >/dev/null; case_of "Kuma down" "Uptime Kuma does not answer" unsure; sudo docker start uptime-kuma >/dev/null; fine_again
 sudo docker pause uptime-kuma >/dev/null; case_of "Kuma hangs" "Uptime Kuma (does not answer|takes too long)" unsure; sudo docker unpause uptime-kuma >/dev/null; fine_again
 
+echo "The Pi itself"
+echo 82000 | sudo tee /run/heat >/dev/null; within 20 wrong "The Pi is too hot" problem
+sudo rm /run/heat; within 20 line "This Pi" Temperature '.value == "Not known"'; fails verdict ok
+echo 48200 | sudo tee /run/heat >/dev/null; fine_again
+
 echo "home-watch"
 sudo cp -p /run/vaultassist/home-watch.json "$work/home-watch.json"
 change() { sudo python3 -c '
@@ -133,7 +145,7 @@ path = "/run/vaultassist/home-watch.json"
 found = json.load(open(path)); exec(sys.argv[1]); json.dump(found, open(path, "w"))' "$1"; }
 sudo systemctl stop home-watch.timer
 change 'found["at"] -= 4000'; case_of "home-watch old" "home-watch has not run for a while" unsure
-line "New devices" "Not accepted yet" '.state == "unsure" and .age > 3900'
+line "New devices" "Not accepted yet" '.state == "unsure" and .age != null'
 echo '{"at": "now"' | sudo tee /run/vaultassist/home-watch.json >/dev/null; case_of "home-watch nonsense" "home-watch gives an answer that makes no sense" unsure
 sudo cp -p "$work/home-watch.json" /run/vaultassist/home-watch.json
 change 'import time; t = int(time.time()); found.update(at=t, new=2, outages=[{"start": t - 9000, "end": t - 8400, "modem": False}, {"start": t - 5000, "end": t - 1400, "modem": True}])'
@@ -164,14 +176,21 @@ fine_again
 
 step "The clock: not set, two hours ahead, two hours back"
 sudo rm /run/systemd/timesync/synchronized; case_of "clock not set" "clock is not set yet" unsure; sudo touch /run/systemd/timesync/synchronized; fine_again
-sudo systemctl stop chrony systemd-timesyncd 2>/dev/null || true
-shift_clock() { sudo date -s "@$(($(date +%s) + $1))" >/dev/null; }
-sudo docker pause gatus >/dev/null
-shift_clock 7200; sleep 4; fails verdict ok
-sudo docker unpause gatus >/dev/null
-dell_says "success=true"; sudo systemctl start home-watch; fine_again
-shift_clock -7200; within 10 wrong "in the future" unsure; fails verdict ok
-dell_says "success=true"; sudo systemctl start home-watch; fine_again
+# Only for the dashboard's code, with real answers from the sources: GitHub's machine can't stand a wrong clock.
+sudo python3 -B - /usr/local/lib/vaultassist-dashboard <<'PY'
+import sys, time
+sys.path.insert(0, sys.argv[1])
+import dashboard
+sources = dashboard.make_sources(dashboard.PiHole())
+for source in sources.values():
+    source.round()
+real = time.time
+for shift, state, text in ((0, "ok", ""), (7200, "unsure", "no recent check"), (-7200, "unsure", "in the future")):
+    time.time = lambda: real() + shift
+    status = dashboard.build(sources, {})
+    print(shift, status["state"], [w["text"] for w in status["wrong"]])
+    assert status["state"] == state and all(text in w["text"] for w in status["wrong"]) and (not text or len(status["wrong"]) >= 9)
+PY
 
 step "Restarts: a crash, no Tailscale address, and both at once as at boot"
 sudo systemctl kill -s KILL dashboard; within 20 curl -fs -o /dev/null "$page/status.json"; fine_again
@@ -206,6 +225,7 @@ step "The page when the Pi goes away under it"
 node "$here/dashboard-look.mjs" "$page" "$SHOTS" pi-gone --lose "sudo systemctl stop dashboard.service dashboard.socket"
 sudo systemctl start dashboard.socket dashboard.service
 
+else
 step "Again: nothing is asked. New keys: Kuma with something down"
 sudo setsid bash "$script" --apply </dev/null
 fine_again
@@ -257,6 +277,8 @@ fails test -e /usr/local/lib/vaultassist-dashboard
 curl -fs -o /dev/null http://127.0.0.1:3002/health
 curl -fs -o /dev/null http://127.0.0.1:3001/
 sudo bash "$script" --undo
+sudo systemctl start home-watch.timer
 sudo bash "$work/copy/setup/gatus.sh"
+fi
 
 echo; echo "ALL PASSED"

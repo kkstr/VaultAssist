@@ -105,7 +105,14 @@ function tick() {
 }
 
 function lost(text) {
-  document.body.classList.add("lost");
+  if (!document.body.classList.contains("lost")) {
+    document.body.classList.add("lost");
+    // Nothing old may look healthy.
+    for (const sign of document.querySelectorAll("#cards .mark, #wrong .mark")) sign.replaceWith(mark("unsure").firstChild);
+    for (const holder of document.querySelectorAll("#cards .ok, #cards .problem, #cards .plain, #wrong .problem")) {
+      if (!holder.classList.contains("value")) holder.className = "unsure";
+    }
+  }
   verdict("unsure", text);
 }
 
