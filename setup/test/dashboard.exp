@@ -5,6 +5,7 @@ spawn sudo bash {*}$argv
 expect {
     "app password (it is not shown; Enter to skip): " {
         incr tries
+        if {$tries > 3} { exit 3 }
         if {$tries == 1 && [info exists env(WRONG)]} { send -- "$env(WRONG)\r" } else { send -- "$env(PIHOLE)\r" }
         exp_continue
     }
