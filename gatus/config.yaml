@@ -154,6 +154,16 @@ endpoints:
     conditions:
       - "[STATUS] == 200"
 
+  # The files at home. pve itself reports when the container stops or its disk gets full. This also notices Samba stopping.
+  - name: nas
+    url: tcp://192.168.0.15:445
+    interval: 60s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: email
+        description: The shared photos and files, container 112 on pve, do not answer. If pve does not answer either, that is the cause.
+
 # Pushed from elsewhere. One failure is enough for an email, because whoever pushes has already judged.
 # If nothing arrives within "interval", that counts as a failure too.
 # Each of the four below covers several things at once, so a fault that lasts hides the next one. A reminder every day makes k look
