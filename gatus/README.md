@@ -62,39 +62,40 @@ has its address. The setting lets any program on the Pi open a port on an addres
 
 ## What sends an email, and when
 
-"Dell" is the vault's machine: virtual machine 100 on `pve` since 2026-12-24. The checks kept their names.
+Each check is called after the machine or program that it watches (k, 2026-12-24). `vault` is the virtual machine, called the Dell in
+older notes, and PDMLite the program on it.
 
 | Check | How often | Email after | Tells you |
 | --- | --- | --- | --- |
-| Dell: port 22 on `192.168.0.110` | 1 min | 3 failures, 2 to 3 min | The Dell is off or off the network |
-| Vault: `/health` over Tailscale says `ok` | 1 min | 3 failures | PDMLite or Tailscale stopped |
+| vault: port 22 on `192.168.0.110` | 1 min | 3 failures, 2 to 3 min | `vault` is off or off the network |
+| PDMLite: `/health` over Tailscale says `ok` | 1 min | 3 failures | PDMLite or Tailscale stopped |
 | Pi-hole DNS: `example.com` through `192.168.0.13` | 1 min | 3 failures | The house has no names |
 | Pi-hole blocking: `ad.doubleclick.net` must be `0.0.0.0` | 5 min | 6 failures, about 30 min | Ads get through. Switching blocking off for a moment sends nothing |
-| Dell health, pushed by the Dell | 5 min | 1 bad report, or 20 to 40 min of silence | The Dell says what is wrong. The page shows it |
-| Proxmox: port 22 on `192.168.0.10` | 1 min | 3 failures | The server under `vault` is off or off the network |
-| Proxmox health, pushed by that server | 5 min | 1 bad report, or 20 to 40 min of silence | A drive, its storage, its hardware, or a machine on it that isn't running |
-| Proxmox 2: port 22 on `192.168.0.11` | 1 min | 3 failures | The server under Pi-hole is off or off the network |
-| Proxmox 2 health, pushed by that server | 5 min | the same as Proxmox health | The same, for `pve2` |
-| Nightly backup, pushed by the Dell. **Off until backups are connected** | 1 hour | 1 bad report, or 3 to 6 hours of silence | The last good backup is too old |
+| vault health, pushed by `vault` | 5 min | 1 bad report, or 20 to 40 min of silence | It says what is wrong. The page shows it |
+| pve: port 22 on `192.168.0.10` | 1 min | 3 failures | The server under `vault` is off or off the network |
+| pve health, pushed by that server | 5 min | 1 bad report, or 20 to 40 min of silence | A drive, its storage, its hardware, or a machine on it that isn't running |
+| pve2: port 22 on `192.168.0.11` | 1 min | 3 failures | The server under Pi-hole is off or off the network |
+| pve2 health, pushed by that server | 5 min | the same as pve health | The same, for `pve2` |
+| vault backup, pushed by `vault`. **Off until backups are connected** | 1 hour | 1 bad report, or 3 to 6 hours of silence | The last good backup is too old |
 | Home watch | 5 min | 30 to 60 min of silence | home-watch itself stopped |
 | New devices | 5 min | Seen twice, so 5 to 10 min | Something new joined |
 | Internet outage | 1 min | After it is over, within about 5 min, if it lasted 3 min or more | The internet was down |
 
 Pi-hole's page, the internet (`1.1.1.1`) and the modem (`192.168.0.1`) are checked without an email. "It works again" is
-also an email, after two good checks. A restart of the Dell takes about a minute and should send nothing.
+also an email, after two good checks. A restart of `vault` takes about a minute and should send nothing.
 
-If the Dell dies, expect two emails (Dell, vault), and one more after about half an hour (Dell health). Pi-hole is on another
+If `vault` dies, expect two emails (vault, PDMLite), and one more after about half an hour (vault health). Pi-hole is on another
 machine, `pve2`, and sends its own: lookups after a few minutes, blocking after about half an hour.
 Gatus can't make one check wait for another.
 
-If the Proxmox server dies, `vault` dies with it: one more email at once, and one more after about half an hour. **Emails about the
-Dell without one about Proxmox** mean that only the virtual machine is down.
+If `pve` dies, `vault` dies with it: one more email at once, and one more after about half an hour. **Emails about
+vault without one about pve** mean that only the virtual machine is down.
 
 If `pve2` dies, Pi-hole dies with it, and the house has no names.
 
 The pages of both (port 8006) are checked without an email.
 
-The Proxmox checks are on the Pi since 2026-12-24. Their reports are set up with VaultServer's `monitor/README.md`. Install
+The checks of `pve` and `pve2` are on the Pi since 2026-12-24. Their reports are set up with VaultServer's `monitor/README.md`. Install
 here first, and there within 20 minutes, or an email comes about each missing report.
 
 ## After an internet outage
@@ -131,29 +132,30 @@ sudo home-watch name 7 "Printer"    # number 7 gets a name, and is accepted
   helpful hint, not protection.
 - The list stays on the Pi, for root only. Emails and pages only have a count.
 
-## What the Dell sends
+## What the machines send
 
-Over Tailscale, to the address `100.98.174.6`, so that the token is encrypted on its way. Names and tokens:
+`vault` and `pve` send over Tailscale, to the address `100.98.174.6`, so that the token is encrypted on its way. `pve2` isn't on Tailscale and sends to
+`192.168.0.221`. Names and tokens:
 
 | What | Address ends in | How often | `success=false` when |
 | --- | --- | --- | --- |
-| Dell health | `_dell-health` | Every 5 min | Something has been wrong for a while. The Dell decides, because one bad report sends an email |
-| Nightly backup | `_nightly-backup` | Every hour | The last good backup is more than 26 hours old |
+| vault, pve and pve2 health | `_vault-health`, `_pve-health`, `_pve2-health` | Every 5 min | Something has been wrong for a while. The machine decides, because one bad report sends an email |
+| vault backup | `_vault-backup` | Every hour | The last good backup is more than 26 hours old |
 
 ```text
-POST http://100.98.174.6:3002/api/v1/endpoints/_dell-health/external?success=true
-POST http://100.98.174.6:3002/api/v1/endpoints/_dell-health/external?success=false&error=disk%2091%25%20full
+POST http://100.98.174.6:3002/api/v1/endpoints/_vault-health/external?success=true
+POST http://100.98.174.6:3002/api/v1/endpoints/_vault-health/external?success=false&error=disk%2091%25%20full
 Authorization: Bearer <token>
 ```
 
 It answers 200, or 401 for a wrong token. `error` is URL-encoded, at most 100 characters, and shows on the pages, so it must hold no
-file names or anything private. Both use the same token, which can do nothing else. To see it, for pasting into the Dell's script, log in to the Pi and run:
+file names or anything private. All use the same token, which can do nothing else. To see it, for pasting on those machines, log in to the Pi and run:
 
 ```bash
-sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token
+sudo bash ~/VaultAssist/setup/gatus.sh --show-report-token
 ```
 
-Until the Dell pushes, expect one email about Dell health 20 minutes after installing. To switch the backup check on, change
+Until they push, expect one email about each one's health 20 minutes after installing. To switch the backup check on, change
 `enabled: false` to `true` in `config.yaml` and install again.
 
 **If the test email doesn't arrive,** check the address that `--test-email` says it went to, or look in Gmail's Sent folder. The

@@ -100,10 +100,10 @@ Log in to the Pi (`ssh krist@raspi`) and run:
 sudo bash ~/VaultAssist/setup/gatus.sh --apply
 sudo bash ~/VaultAssist/setup/gatus.sh --test-email
 sudo bash ~/VaultAssist/setup/dashboard.sh --apply
-sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token
+sudo bash ~/VaultAssist/setup/gatus.sh --show-report-token
 ```
 
-Give the Dell the new token, as VaultServer describes. The dashboard asks for two keys: see [dashboard/README.md](dashboard/README.md).
+Give `vault`, `pve` and `pve2` the new token, as VaultServer describes. The dashboard asks for two keys: see [dashboard/README.md](dashboard/README.md).
 If Pi-hole's container was built again too, put its new certificate in `dashboard/pihole.crt` first.
 
 ## 7. Check

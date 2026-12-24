@@ -5,7 +5,7 @@
 #   sudo bash ~/VaultAssist/setup/gatus.sh --apply             install, or bring up to date
 #   sudo bash ~/VaultAssist/setup/gatus.sh --apply --new-mail  the same, and ask for the Gmail address and app password again
 #   sudo bash ~/VaultAssist/setup/gatus.sh --test-email        have Gatus send one test email
-#   sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token   show the token the Dell needs, to paste into its own script
+#   sudo bash ~/VaultAssist/setup/gatus.sh --show-report-token  show the token that vault, pve and pve2 report with, to paste there
 #   sudo bash ~/VaultAssist/setup/gatus.sh --undo              remove it all, except the list of known devices
 #
 # The app password is typed at the keyboard and not shown. It and the tokens are only in files that root can read.
@@ -42,7 +42,7 @@ case "$#:$*" in
     1:--apply) mode=apply ;;
     "2:--apply --new-mail") mode=apply new_mail=yes ;;
     1:--test-email) mode=email ;;
-    1:--show-dell-token) mode=token ;;
+    1:--show-report-token) mode=token ;;
     1:--undo) mode=undo ;;
     *) usage ;;
 esac
@@ -114,7 +114,7 @@ case $mode in
     token)
         [ -s "$secrets" ] || fail "it isn't installed yet"
         { : >/dev/tty; } 2>/dev/null || fail "this needs a terminal. Log in to the Pi and run it there"
-        { sed -n 's/^DELL_TOKEN=/The token for the Dell:  /p' "$secrets"; echo "It can only report the Dell's health and backups."; } >/dev/tty
+        { sed -n 's/^DELL_TOKEN=/The token for the reports:  /p' "$secrets"; echo "It can only report the health of vault, pve and pve2, and the backups."; } >/dev/tty
         exit 0
         ;;
     email)

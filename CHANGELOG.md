@@ -2,6 +2,11 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
+## Prepared, not on the Pi yet
+
+The checks are called after the machine or program they watch (k): PDMLite (was Vault), vault (was Dell), pve and pve2 (were Proxmox and
+Proxmox 2), and vault backup (was Nightly backup). `--show-dell-token` is `--show-report-token`. The token stays.
+
 ## 2026-12-24, evening
 
 k ran these. Pi-hole has a container of its own at `192.168.0.13`, and the one on the Dell was removed:
