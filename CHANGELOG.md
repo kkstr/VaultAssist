@@ -2,9 +2,9 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
-## Prepared, not on the Pi yet
+## 2026-12-24, evening
 
-Pi-hole has a container of its own at `192.168.0.13`, and the one on the Dell will be removed:
+k ran these. Pi-hole has a container of its own at `192.168.0.13`, and the one on the Dell was removed:
 
 - Gatus asks that container for lookups, blocking and its page.
 - The dashboard asks it for its numbers over `https`, and trusts only the certificate in `dashboard/pihole.crt`. Until now it asked the
@@ -12,7 +12,7 @@ Pi-hole has a container of its own at `192.168.0.13`, and the one on the Dell wi
 
 The Proxmox servers `pve` and `pve2` are watched: port 22, the admin page, and a report of their own.
 
-k installs all this **before** [the removal](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md#removing-the-old-one), so that no false alarms are sent.
+It is meant to be installed **before** [the removal](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md#removing-the-old-one), so that no false alarms are sent. This time it came after, and one was.
 
 ## 2026-12-24
 
