@@ -18,7 +18,7 @@ a backup go on it.
 - Alerts go by email. SSH passwords are off.
 - **The Pi monitors, and is the backup way into the home network** (2026-12-24). No Pi-hole, agents or tests run on it (2026-12-23). This replaces k's leave, earlier the same day,
   to run and test code on it. GitHub tests the scripts, in `.github/workflows/setup.yml`.
-- Pi-hole runs on the Dell, and the Pi only watches it (2026-12-23).
+- The Pi only watches Pi-hole (2026-12-23). It moves from the Dell to a container of its own on the Proxmox server (2026-12-24).
 
 Everything else below is Claude's proposal.
 
@@ -28,7 +28,7 @@ Everything else below is Claude's proposal.
 - Anything that needs `sudo` goes in a script here for k to read and run. That includes Docker, because Docker access amounts to
   full control of the machine.
 - Never change SSH and Tailscale in one go. Keep a second session open.
-- **The Pi must not use Pi-hole for its own lookups.** If the Dell died, the Pi couldn't look up the mail server to say so.
+- **The Pi must not use Pi-hole for its own lookups.** If Pi-hole died, the Pi couldn't look up the mail server to say so.
   The modem already hands out Pi-hole, so after a rebuild run `sudo bash own-dns.sh --apply` (`setup/own-dns.sh`) and
   restart. Before Tailscale hands out Pi-hole, follow
   [the steps in VaultServer](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md).
@@ -74,11 +74,11 @@ when it sends an email is Claude's proposal. It is all in [gatus/config.yaml](ga
 
 | Monitor | Where | Email |
 | --- | --- | --- |
-| Dell | TCP `192.168.0.110:22` | Yes |
+| Dell | TCP `192.168.0.12:22` | Yes |
 | Vault | `http://100.109.203.88:7300/health` | Yes |
 | Pi-hole DNS | `example.com` through `192.168.0.110` | Yes |
 | Pi-hole blocking | `ad.doubleclick.net` must answer `0.0.0.0` | Yes, after about 30 minutes |
-| Pi-hole page | `http://100.109.203.88:8080/admin/` | No |
+| Pi-hole page | `http://192.168.0.110:8080/admin/` | No |
 | Internet | TCP `1.1.1.1:443` | After the outage, through home-watch |
 | Modem | TCP `192.168.0.1:80` | No. It tells a modem outage from a provider's |
 | Dell health | Pushed by the Dell | Yes |
