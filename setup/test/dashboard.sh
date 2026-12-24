@@ -78,7 +78,7 @@ says() {
     printf 'Authorization: Bearer %s\n' "$dell_token" |
         world curl -fsS --max-time 20 -X POST -H @- "http://$tail:3002/api/v1/endpoints/$1/external?$2"
 }
-dell_says() { says _dell-health "$1"; says _proxmox-health "success=true"; }
+dell_says() { says _dell-health "$1"; says _proxmox-health "success=true"; says _proxmox-2-health "success=true"; }
 
 step "The Dell has said nothing yet: that is not healthy"
 within 20 wrong "Dell health: nothing heard yet" unsure
@@ -101,13 +101,13 @@ down 100.109.203.88 tcp 7300; case_of "vault down" "The vault does not answer" p
 sleep 10; wrong "The vault does not answer" problem; is '.wrong[0].since >= 10'
 up 100.109.203.88 tcp 7300; fine_again
 for how in slow nonsense error; do behave vault $how; case_of "vault $how" "The vault does not answer" problem; behave vault ok; fine_again; done
-down 192.168.0.110 tcp 22; case_of "Dell down" "The Dell does not answer" problem; up 192.168.0.110 tcp 22; fine_again
-down 192.168.0.110 udp 53; case_of "lookups down" "does not answer lookups" problem; up 192.168.0.110 udp 53; fine_again
+down 192.168.0.110 tcp 22; case_of "Dell down" "The vault's machine does not answer" problem; up 192.168.0.110 tcp 22; fine_again
+down 192.168.0.13 udp 53; case_of "lookups down" "does not answer lookups" problem; up 192.168.0.13 udp 53; fine_again
 behave blocking off; case_of "ads not blocked" "does not block ads" problem; behave blocking ok; fine_again
 down 192.168.0.1 tcp 80; case_of "modem down" "The modem does not answer" problem; up 192.168.0.1 tcp 80; fine_again
 dell_says "success=false&error=%3Cb%3Edisk%20almost%20full%3C%2Fb%3E"
-case_of "Dell reports" "The Dell reports a problem" problem
-line Dell "Its own report" '.note == "<b>disk almost full</b>"'
+case_of "Dell reports" "The vault's machine reports a problem" problem
+line "Vault's machine" "Its own report" '.note == "<b>disk almost full</b>"'
 look dell-problem
 dell_says "success=true"; fine_again
 
@@ -116,11 +116,22 @@ says _proxmox-health "success=false&error=8%20of%209%20drives%20left"
 case_of "Proxmox reports" "The Proxmox server reports a problem" problem
 line "Proxmox server" "Its own report" '.note == "8 of 9 drives left"'
 dell_says "success=true"; fine_again
+down 192.168.0.11 tcp 22; case_of "Proxmox 2 down" "The second Proxmox server does not answer" problem; up 192.168.0.11 tcp 22; fine_again
+says _proxmox-2-health "success=false&error=not%20running%3A%20110"
+case_of "Proxmox 2 reports" "The second Proxmox server reports a problem" problem
+dell_says "success=true"; fine_again
 
 echo "Pi-hole's numbers"
-down 100.109.203.88 tcp 8080; case_of "Pi-hole page down" "Pi-hole does not answer" unsure
+down 192.168.0.13 tcp 443; case_of "Pi-hole page down" "Pi-hole does not answer" unsure
 line Pi-hole Blocking '.state == "unsure"'
-up 100.109.203.88 tcp 8080; fine_again
+up 192.168.0.13 tcp 443; fine_again
+echo "Another machine in Pi-hole's place, with a certificate of its own, never gets the password"
+sudo rm -f "$control/pihole-tries"
+sudo cp "$control/mail.crt" /usr/local/lib/vaultassist-dashboard/pihole.crt
+sudo systemctl restart dashboard; case_of "unknown certificate" "Pi-hole does not answer" unsure
+fails test -e "$control/pihole-tries"
+sudo cp "$control/pihole.crt" /usr/local/lib/vaultassist-dashboard/pihole.crt
+sudo systemctl restart dashboard; fine_again
 for how in slow nonsense; do
     behave pihole-api $how
     case_of "Pi-hole $how" "Pi-hole (does not answer|gives an answer that makes no sense)" unsure

@@ -50,7 +50,7 @@ sudo bash ~/VaultAssist/setup/dashboard.sh --undo
 | On the page | From | With what access |
 | --- | --- | --- |
 | Vault, Dell, lookups, ad blocking, internet, modem, backups | Gatus on the Pi itself | None needed |
-| Blocking on or off, lookups in 24 hours, share blocked | Pi-hole's API, over Tailscale | App password |
+| Blocking on or off, lookups in 24 hours, share blocked | Pi-hole's API, encrypted, at its home address | App password |
 | How many of Kuma's monitors are fine | Uptime Kuma's `/metrics`, on the Pi itself | API key, which can only read that |
 | New devices, as a count, and past outages | A small file from home-watch, with counts only | None needed |
 | Temperature, SD card, memory, running time | The Pi | None needed |
@@ -59,6 +59,12 @@ sudo bash ~/VaultAssist/setup/dashboard.sh --undo
 - **The app password is the weakest access that Pi-hole has, and it is not weak.** It can't change settings, but it can read who looked
   up what and switch blocking off. That is why it is only on the Pi, only root can read the file, and the page asks for
   nothing but the totals. Leaving it out costs three lines on the page: Gatus still tests the blocking for real.
+- **Pi-hole's container isn't on Tailscale**, so the password goes to `https://192.168.0.13`. `pihole.crt` is the public half of
+  that page's certificate and no secret. The dashboard trusts nothing else, so it can't be tricked into sending the password to
+  another machine. After Pi-hole's container is built again, it needs the new one:
+  [the steps](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md#build-it-again).
+- "Open Pi-hole" only works at home. Away from home, see
+  [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md).
 - Neither key reaches the browser, the logs or a command line. Looked-up names, device lists and file names aren't in the page.
 
 ## How to read it

@@ -5,3 +5,4 @@
 *.timer text eol=lf
 *.socket text eol=lf
 *.exp text eol=lf
+*.crt text eol=lf
