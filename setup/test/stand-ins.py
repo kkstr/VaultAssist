@@ -96,7 +96,8 @@ class Vault(Http):
     name = "vault"
 
     def answer(self):
-        self.send("ok" if self.path == "/health" else "no", 200 if self.path == "/health" else 404)
+        known = self.path in ("/health", "/health/jobs")
+        self.send("ok" if known else "no", 200 if known else 404)
 
 
 class Proxmox(Http):

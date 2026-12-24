@@ -57,6 +57,17 @@ endpoints:
       - type: email
         description: PDMLite, the vault program, does not answer over Tailscale. If there is no email about the machine vault, PDMLite or Tailscale stopped.
 
+  # Only 503 means trouble: PDMLite before 2026-12-25 doesn't know the address, and the check above is there for no answer at all.
+  - name: PDMLite jobs
+    url: http://100.109.203.88:7300/health/jobs
+    interval: 5m
+    conditions:
+      - "[STATUS] != 503"
+    alerts:
+      - type: email
+        minimum-reminder-interval: 24h
+        description: The vault's weekly damage check or a backup failed, or has not run in time. PDMLite's web page says which.
+
   - name: Pi-hole DNS
     url: 192.168.0.13
     interval: 60s
