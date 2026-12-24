@@ -106,6 +106,9 @@ sudo bash ~/VaultAssist/setup/gatus.sh --show-report-token
 Give `vault`, `pve` and `pve2` the new token, as VaultServer describes. The dashboard asks for two keys: see [dashboard/README.md](dashboard/README.md).
 If Pi-hole's container was built again too, put its new certificate in `dashboard/pihole.crt` first.
 
+The Pi also gave the third vote for the Proxmox cluster. Its certificates are gone, so it is set up afresh, as
+[qdevice/README.md](qdevice/README.md) says under "Taking it back". The cluster works without it meanwhile, as long as both nodes are on.
+
 ## 7. Check
 
 On the Pi:
