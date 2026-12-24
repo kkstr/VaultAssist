@@ -74,7 +74,7 @@ older notes, and PDMLite the program on it.
 | vault health, pushed by `vault` | 5 min | 1 bad report, or 20 to 40 min of silence | It says what is wrong. The page shows it |
 | pve: port 22 on `192.168.0.10` | 1 min | 3 failures | The server under `vault` is off or off the network |
 | pve health, pushed by that server | 5 min | 1 bad report, or 20 to 40 min of silence | A drive, its storage, its hardware, or a machine on it that isn't running |
-| pve case, pushed by that server | 5 min | 1 report, then every day until it is acknowledged on `pve` | The side panel of `pve` was opened, also if only for a moment. A second opening before that sends no email of its own |
+| pve case, pushed by that server | 5 min | 1 report, then every day while it stays open | The side panel of `pve` was opened, also if only for a moment. It ends by itself, mostly about 10 minutes after the first report if the case is closed, with an email. Each later opening sends its own |
 | pve2: port 22 on `192.168.0.11` | 1 min | 3 failures | The server under Pi-hole is off or off the network |
 | nas: port 445 on `192.168.0.15` | 1 min | 3 failures | The shared photos and files don't answer |
 | pve2 health, pushed by that server | 5 min | the same as pve health | The same, for `pve2` |
@@ -142,7 +142,7 @@ sudo home-watch name 7 "Printer"    # number 7 gets a name, and is accepted
 | What | Address ends in | How often | `success=false` when |
 | --- | --- | --- | --- |
 | vault, pve and pve2 health | `_vault-health`, `_pve-health`, `_pve2-health` | Every 5 min | Something has been wrong for a while. The machine decides, because one bad report sends an email |
-| pve case | `_pve-case` | Every 5 min | The case was opened and nobody has acknowledged it. Silence means nothing here. It isn't on the dashboard |
+| pve case | `_pve-case` | Every 5 min | The case is open, or was opened a moment ago. `pve` ends it once it is closed and the email has surely gone, for which it reads the results of the check Internet. So keep that name, and its interval of 1 minute. Silence means nothing here. It isn't on the dashboard |
 | vault backup | `_vault-backup` | Every hour | The last good backup is more than 26 hours old |
 
 ```text

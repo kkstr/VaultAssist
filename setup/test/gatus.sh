@@ -131,7 +131,18 @@ push _pve-health "success=true"
 until_true 5 mailed "pve health: Alert resolved" 1
 push _pve-case "success=false&error=case%20opened%201%20time(s)"
 until_true 5 mailed "pve case: Alert triggered" 1
+echo "opened again while that alarm is on: it ends and starts at once, and sends an email again"
+push _pve-case "success=false&error=case%20opened%202%20time(s)"
+mailed "pve case: Alert triggered" 1
 push _pve-case "success=true"
+push _pve-case "success=false&error=case%20opened%202%20time(s)"
+until_true 5 mailed "pve case: Alert triggered" 2
+push _pve-case "success=true"
+until_true 5 mailed "pve case: Alert resolved" 2
+echo "what pve reads to know that an email could go"
+world curl -fsS "http://$tail:3002/api/v1/endpoints/_internet/statuses?page=1&pageSize=8" >"$work/internet"
+sed 's/"events".*//' "$work/internet" | grep -o '"duration"' | wc -l | grep -qx 8
+grep -q '"success":true' "$work/internet"
 push _pve2-health "success=false&error=not%20running%3A%20110"
 until_true 5 mailed "pve2 health: Alert triggered" 1
 mailed "pve health: Alert triggered" 1
