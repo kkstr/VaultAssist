@@ -139,10 +139,6 @@ push _pve-case "success=false&error=case%20opened%202%20time(s)"
 until_true 5 mailed "pve case: Alert triggered" 2
 push _pve-case "success=true"
 until_true 5 mailed "pve case: Alert resolved" 2
-echo "what pve reads to know that an email could go"
-world curl -fsS "http://$tail:3002/api/v1/endpoints/_internet/statuses?page=1&pageSize=8" >"$work/internet"
-sed 's/"events".*//' "$work/internet" | grep -o '"duration"' | wc -l | grep -qx 8
-grep -q '"success":true' "$work/internet"
 push _pve2-health "success=false&error=not%20running%3A%20110"
 until_true 5 mailed "pve2 health: Alert triggered" 1
 mailed "pve health: Alert triggered" 1
@@ -153,6 +149,13 @@ until_true 50 mailed "vault health: Alert triggered" 2
 curl -fs "$gatus/api/v1/endpoints/_vault-health/statuses" | grep -o 'no update received[^"]*' | tail -1
 push _vault-health "success=true"
 fails curl -fs "$gatus/api/v1/endpoints/_vault-backup/statuses"
+echo "what pve reads before it ends the alarm about its case: the last 8 results of the internet check"
+eight() {
+    world curl -fsS "http://$tail:3002/api/v1/endpoints/_internet/statuses?page=1&pageSize=8" | sed 's/"events".*//' >"$work/internet"
+    [ "$(grep -o '"duration"' "$work/internet" | wc -l)" = 8 ]
+}
+until_true 40 eight
+grep -q '"success":true' "$work/internet"
 
 step "Each thing down, wrong or slow sends one email, and one when it is back"
 one_email() { # EMAIL-NAME
