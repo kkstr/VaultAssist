@@ -129,6 +129,9 @@ push _pve-health "success=false&error=8%20of%209%20drives%20left"
 until_true 5 mailed "pve health: Alert triggered" 1
 push _pve-health "success=true"
 until_true 5 mailed "pve health: Alert resolved" 1
+push _pve-case "success=false&error=case%20opened%201%20time(s)"
+until_true 5 mailed "pve case: Alert triggered" 1
+push _pve-case "success=true"
 push _pve2-health "success=false&error=not%20running%3A%20110"
 until_true 5 mailed "pve2 health: Alert triggered" 1
 mailed "pve health: Alert triggered" 1
