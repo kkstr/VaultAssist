@@ -94,7 +94,7 @@ If `pve2` dies, Pi-hole dies with it, and the house has no names.
 
 The pages of both (port 8006) are checked without an email.
 
-**The Proxmox checks are not on the Pi yet.** Their reports are set up with VaultServer's `monitor/README.md`. Install
+The Proxmox checks are on the Pi since 2026-12-24. Their reports are set up with VaultServer's `monitor/README.md`. Install
 here first, and there within 20 minutes, or an email comes about each missing report.
 
 ## After an internet outage
