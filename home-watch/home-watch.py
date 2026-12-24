@@ -244,11 +244,12 @@ def one_round():
             report(state, "new-devices", f"{count} not accepted yet")
             if state["outages"]:
                 report(state, "internet-outage", describe(state["outages"][-1]))
-        push("home-watch", True)
     finally:
         # Written only when something changed, to spare the SD card.
         if json.dumps(state) != before:
             save(STATE, state, 0o600)
+    # Only once it is written down: on a failing SD card the next round would know nothing of this one.
+    push("home-watch", True)
     summarise(state, now)
 
 
