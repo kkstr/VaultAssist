@@ -64,9 +64,9 @@ has its address. The setting lets any program on the Pi open a port on an addres
 
 | Check | How often | Email after | Tells you |
 | --- | --- | --- | --- |
-| Dell: port 22 on `192.168.0.12` | 1 min | 3 failures, 2 to 3 min | The Dell is off or off the network |
+| Dell: port 22 on `192.168.0.110` | 1 min | 3 failures, 2 to 3 min | The Dell is off or off the network |
 | Vault: `/health` over Tailscale says `ok` | 1 min | 3 failures | PDMLite or Tailscale stopped |
-| Pi-hole DNS: `example.com` through `192.168.0.110` | 1 min | 3 failures | The house has no names |
+| Pi-hole DNS: `example.com` through `192.168.0.13` | 1 min | 3 failures | The house has no names |
 | Pi-hole blocking: `ad.doubleclick.net` must be `0.0.0.0` | 5 min | 6 failures, about 30 min | Ads get through. Switching blocking off for a moment sends nothing |
 | Dell health, pushed by the Dell | 5 min | 1 bad report, or 20 to 40 min of silence | The Dell says what is wrong. The page shows it |
 | Nightly backup, pushed by the Dell. **Off until backups are connected** | 1 hour | 1 bad report, or 3 to 6 hours of silence | The last good backup is too old |
@@ -77,8 +77,8 @@ has its address. The setting lets any program on the Pi open a port on an addres
 Pi-hole's page, the internet (`1.1.1.1`) and the modem (`192.168.0.1`) are checked without an email. "It works again" is
 also an email, after two good checks. A restart of the Dell takes about a minute and should send nothing.
 
-If the Dell dies, expect two emails (Dell, vault), and one more after about half an hour (Dell health). Pi-hole has a container of its
-own, so it only stops too if the whole Proxmox server stops: then expect five.
+If the Dell dies, expect two emails (Dell, vault), and one more after about half an hour (Dell health). Pi-hole is on another
+machine and sends its own: lookups after a few minutes, blocking after about half an hour.
 Gatus can't make one check wait for another.
 
 ## After an internet outage

@@ -138,8 +138,8 @@ one_email() { # EMAIL-NAME
     mailed "$1: Alert triggered" 1
 }
 back() { until_true 30 mailed "$1: Alert resolved" 1; }
-down 192.168.0.12 tcp 22; one_email Dell; up 192.168.0.12 tcp 22; back Dell
-down 192.168.0.110 udp 53; one_email "Pi-hole DNS"; up 192.168.0.110 udp 53; back "Pi-hole DNS"
+down 192.168.0.110 tcp 22; one_email Dell; up 192.168.0.110 tcp 22; back Dell
+down 192.168.0.13 udp 53; one_email "Pi-hole DNS"; up 192.168.0.13 udp 53; back "Pi-hole DNS"
 until_true 60 is pi-hole-blocking True
 # That was long enough for the blocking check too, at this speed.
 rm -f "$control"/mail-[0-9]*
@@ -161,7 +161,7 @@ rm -f "$control"/mail-[0-9]*
 
 step "The internet goes away, and the Dell with it. The modem still answers. Nothing can be sent"
 look
-down 1.1.1.1 tcp 443; down 203.0.113.25 tcp 465; down 192.168.0.12 tcp 22
+down 1.1.1.1 tcp 443; down 203.0.113.25 tcp 465; down 192.168.0.110 tcp 22
 until_true 60 is internet False
 until_true 60 is dell False
 sleep 45
@@ -179,7 +179,7 @@ for _ in 1 2 3 4; do look; done
 mailed "Internet outage: Alert triggered" 1
 sudo home-watch | tee "$work/shown"
 grep -q "min, the modem answered$" "$work/shown"
-up 192.168.0.12 tcp 22
+up 192.168.0.110 tcp 22
 back Dell
 
 step "A second outage, with the modem: a second email"

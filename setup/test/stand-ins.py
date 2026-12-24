@@ -201,13 +201,13 @@ def start(server):
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
-start(Server(("192.168.0.12", 22), Tcp))
+start(Server(("192.168.0.110", 22), Tcp))
 start(Server(("1.1.1.1", 443), Tcp))
-start(Udp(("192.168.0.110", 53), Dns))
+start(Udp(("192.168.0.13", 53), Dns))
 start(ThreadingHTTPServer(("192.168.0.1", 80), Http))
 start(ThreadingHTTPServer(("100.109.203.88", 7300), Vault))
-start(ThreadingHTTPServer(("192.168.0.110", 8080), PiHole))
-encrypted = ThreadingHTTPServer(("192.168.0.110", 443), PiHole)
+start(ThreadingHTTPServer(("192.168.0.13", 8080), PiHole))
+encrypted = ThreadingHTTPServer(("192.168.0.13", 443), PiHole)
 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain(f"{CONTROL}/pihole.crt", f"{CONTROL}/pihole.key")
 # The greeting is left to each connection's own thread, so that a lost one doesn't hold up the others.

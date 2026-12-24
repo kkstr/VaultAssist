@@ -37,7 +37,7 @@ alerting:
 endpoints:
   # The home address, so that Tailscale isn't needed to know whether the Dell is up.
   - name: Dell
-    url: tcp://192.168.0.12:22
+    url: tcp://192.168.0.110:22
     interval: 60s
     conditions:
       - "[CONNECTED] == true"
@@ -56,7 +56,7 @@ endpoints:
         description: The vault does not answer over Tailscale. If there is no email about the Dell, PDMLite or Tailscale stopped.
 
   - name: Pi-hole DNS
-    url: 192.168.0.110
+    url: 192.168.0.13
     interval: 60s
     dns:
       query-name: example.com
@@ -67,11 +67,11 @@ endpoints:
       - "[BODY] != 0.0.0.0"
     alerts:
       - type: email
-        description: Pi-hole does not answer lookups, so the house has no names. It is container 110 on pve. The way around it is in VaultServer, services/pihole/README.md.
+        description: Pi-hole does not answer lookups, so the house has no names. It is container 110 on pve2. The way around it is in ServerDocumentation, guests/pihole/README.md.
 
   # Slow on purpose: about 30 minutes, so that switching blocking off for a moment sends nothing.
   - name: Pi-hole blocking
-    url: 192.168.0.110
+    url: 192.168.0.13
     interval: 5m
     dns:
       query-name: ad.doubleclick.net
@@ -86,7 +86,7 @@ endpoints:
 
   # The next three send no email. They are on the page and on the dashboard.
   - name: Pi-hole page
-    url: http://192.168.0.110:8080/admin/
+    url: http://192.168.0.13:8080/admin/
     interval: 5m
     conditions:
       - "[STATUS] == 200"

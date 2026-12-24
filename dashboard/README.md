@@ -59,12 +59,12 @@ sudo bash ~/VaultAssist/setup/dashboard.sh --undo
 - **The app password is the weakest access that Pi-hole has, and it is not weak.** It can't change settings, but it can read who looked
   up what and switch blocking off. That is why it is only on the Pi, only root can read the file, and the page asks for
   nothing but the totals. Leaving it out costs three lines on the page: Gatus still tests the blocking for real.
-- **Pi-hole isn't on Tailscale** any more, so the password goes to `https://192.168.0.110`. `pihole.crt` is the public half of
+- **Pi-hole's container isn't on Tailscale**, so the password goes to `https://192.168.0.13`. `pihole.crt` is the public half of
   that page's certificate and no secret. The dashboard trusts nothing else, so it can't be tricked into sending the password to
   another machine. After Pi-hole's container is built again, it needs the new one:
-  [VaultServer's steps](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md#build-it-again).
+  [the steps](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md#build-it-again).
 - "Open Pi-hole" only works at home. Away from home, see
-  [VaultServer](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md).
+  [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md).
 - Neither key reaches the browser, the logs or a command line. Looked-up names, device lists and file names aren't in the page.
 
 ## How to read it

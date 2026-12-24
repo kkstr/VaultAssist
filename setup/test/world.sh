@@ -40,7 +40,7 @@ make_world() {
     world ip link set to-pi master lan up
     world ip link set lo up
     world ip link set lan address 00:00:5e:00:53:01 up
-    for address in 192.168.0.1/24 192.168.0.12/24 192.168.0.110/24 100.109.203.88/32 1.1.1.1/32 203.0.113.25/32; do
+    for address in 192.168.0.1/24 192.168.0.13/24 192.168.0.110/24 100.109.203.88/32 1.1.1.1/32 203.0.113.25/32; do
         world ip address add "$address" dev lan
     done
     sudo ip link set home0 up
@@ -61,7 +61,7 @@ make_world() {
     sudo update-ca-certificates >/dev/null 2>&1
     echo "203.0.113.25 smtp.gmail.com" | sudo tee -a /etc/hosts >/dev/null
     openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=pi.hole \
-        -addext subjectAltName=DNS:pi.hole,IP:192.168.0.110 -keyout "$control/pihole.key" -out "$control/pihole.crt" 2>/dev/null
+        -addext subjectAltName=DNS:pi.hole,IP:192.168.0.13 -keyout "$control/pihole.key" -out "$control/pihole.crt" 2>/dev/null
     chmod 755 "$control"
     world python3 "$test_folder/stand-ins.py" "$control" >"$control/stand-ins.log" 2>&1 &
     until_true 10 grep -q ready "$control/stand-ins.log"

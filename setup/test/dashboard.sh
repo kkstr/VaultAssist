@@ -100,8 +100,8 @@ down 100.109.203.88 tcp 7300; case_of "vault down" "The vault does not answer" p
 sleep 10; wrong "The vault does not answer" problem; is '.wrong[0].since >= 10'
 up 100.109.203.88 tcp 7300; fine_again
 for how in slow nonsense error; do behave vault $how; case_of "vault $how" "The vault does not answer" problem; behave vault ok; fine_again; done
-down 192.168.0.12 tcp 22; case_of "Dell down" "The Dell does not answer" problem; up 192.168.0.12 tcp 22; fine_again
-down 192.168.0.110 udp 53; case_of "lookups down" "does not answer lookups" problem; up 192.168.0.110 udp 53; fine_again
+down 192.168.0.110 tcp 22; case_of "Dell down" "The Dell does not answer" problem; up 192.168.0.110 tcp 22; fine_again
+down 192.168.0.13 udp 53; case_of "lookups down" "does not answer lookups" problem; up 192.168.0.13 udp 53; fine_again
 behave blocking off; case_of "ads not blocked" "does not block ads" problem; behave blocking ok; fine_again
 down 192.168.0.1 tcp 80; case_of "modem down" "The modem does not answer" problem; up 192.168.0.1 tcp 80; fine_again
 dell_says "success=false&error=%3Cb%3Edisk%20almost%20full%3C%2Fb%3E"
@@ -111,9 +111,9 @@ look dell-problem
 dell_says "success=true"; fine_again
 
 echo "Pi-hole's numbers"
-down 192.168.0.110 tcp 443; case_of "Pi-hole page down" "Pi-hole does not answer" unsure
+down 192.168.0.13 tcp 443; case_of "Pi-hole page down" "Pi-hole does not answer" unsure
 line Pi-hole Blocking '.state == "unsure"'
-up 192.168.0.110 tcp 443; fine_again
+up 192.168.0.13 tcp 443; fine_again
 echo "Another machine in Pi-hole's place, with a certificate of its own, never gets the password"
 sudo rm -f "$control/pihole-tries"
 sudo cp "$control/mail.crt" /usr/local/lib/vaultassist-dashboard/pihole.crt

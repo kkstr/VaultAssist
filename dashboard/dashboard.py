@@ -24,7 +24,7 @@ import yaml
 
 GATUS = "http://127.0.0.1:3002"
 KUMA = "http://127.0.0.1:3001"
-PIHOLE = "https://192.168.0.110"  # Encrypted, because of the password. pihole.crt is how the dashboard knows it.
+PIHOLE = "https://192.168.0.13"  # Encrypted, because of the password. pihole.crt is how the dashboard knows it.
 GATUS_CONFIG = "/etc/vaultassist/gatus/config.yaml"
 HOME_WATCH = "/run/vaultassist/home-watch.json"
 HEAT = "/sys/class/thermal/thermal_zone0/temp"

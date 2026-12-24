@@ -4,13 +4,13 @@ Newest first. Add an entry in the same sitting as the change.
 
 ## Prepared, not on the Pi yet
 
-For the day that Pi-hole moves to its own container, which takes over `192.168.0.110`, and the Dell gets `192.168.0.12`:
+Pi-hole has a container of its own at `192.168.0.13`, and the one on the Dell will be removed:
 
-- Gatus looks for the Dell at `192.168.0.12`, and for Pi-hole's page at its home address.
-- The dashboard asks Pi-hole over `https` at `192.168.0.110`, and trusts only the certificate in `dashboard/pihole.crt`. Until now it
-  asked over Tailscale.
+- Gatus asks that container for lookups, blocking and its page.
+- The dashboard asks it for its numbers over `https`, and trusts only the certificate in `dashboard/pihole.crt`. Until now it asked the
+  Dell over Tailscale.
 
-k installs both right after [the switch](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md#the-switch), not before it: `sudo bash ~/VaultAssist/setup/gatus.sh --apply && sudo bash ~/VaultAssist/setup/dashboard.sh --apply`.
+k installs both **before** [the removal](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md#removing-the-old-one), so that no false alarms are sent.
 
 ## 2026-12-24
 
