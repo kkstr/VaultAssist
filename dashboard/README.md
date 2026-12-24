@@ -49,7 +49,7 @@ sudo bash ~/VaultAssist/setup/dashboard.sh --undo
 
 | On the page | From | With what access |
 | --- | --- | --- |
-| Vault, Dell, lookups, ad blocking, internet, modem, backups | Gatus on the Pi itself | None needed |
+| PDMLite, `vault`, `pve`, `pve2`, lookups, ad blocking, internet, modem, backups | Gatus on the Pi itself | None needed |
 | Blocking on or off, lookups in 24 hours, share blocked | Pi-hole's API, encrypted, at its home address | App password |
 | How many of Kuma's monitors are fine | Uptime Kuma's `/metrics`, on the Pi itself | API key, which can only read that |
 | New devices, as a count, and past outages | A small file from home-watch, with counts only | None needed |

@@ -100,11 +100,11 @@ class Vault(Http):
 
 
 class Proxmox(Http):
-    name = "proxmox-page"
+    name = "pve-page"
 
 
 class Proxmox2(Http):
-    name = "proxmox-2-page"
+    name = "pve2-page"
 
 
 class PiHole(Http):

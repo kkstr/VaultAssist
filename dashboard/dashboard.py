@@ -373,22 +373,22 @@ def build(sources, first_seen):
             r.line(label, "Failed once, checking again", age, UNSURE)
             r.tell(UNSURE, f"{name}: failed once, checking again", found["since"])
 
-    r.card("Vault", {"host": "vault", "port": 7300, "text": "Open the vault"})
-    check("Vault", "Server", "Answers", "Does not answer", "The vault does not answer")
+    r.card("PDMLite", {"host": "vault", "port": 7300, "text": "Open the vault"})
+    check("PDMLite", "Server", "Answers", "Does not answer", "PDMLite does not answer")
 
-    r.card("Vault's machine")
-    check("Dell", "On the home network", "Yes", "No", "The vault's machine does not answer")
-    check("Dell health", "Its own report", "Healthy", "Problem", "The vault's machine reports a problem, or stopped reporting")
+    r.card("vault")
+    check("vault", "On the home network", "Yes", "No", "vault does not answer")
+    check("vault health", "Its own report", "Healthy", "Problem", "vault reports a problem, or stopped reporting")
 
-    r.card("Proxmox server")
-    check("Proxmox", "On the home network", "Yes", "No", "The Proxmox server does not answer")
-    check("Proxmox health", "Its own report", "Healthy", "Problem", "The Proxmox server reports a problem, or stopped reporting")
-    check("Proxmox page", "Admin page", "Answers", "Does not answer", "The Proxmox server's admin page does not answer")
+    r.card("pve")
+    check("pve", "On the home network", "Yes", "No", "pve does not answer")
+    check("pve health", "Its own report", "Healthy", "Problem", "pve reports a problem, or stopped reporting")
+    check("pve page", "Admin page", "Answers", "Does not answer", "pve's admin page does not answer")
 
-    r.card("Proxmox server 2")
-    check("Proxmox 2", "On the home network", "Yes", "No", "The second Proxmox server does not answer")
-    check("Proxmox 2 health", "Its own report", "Healthy", "Problem", "The second Proxmox server reports a problem, or stopped reporting")
-    check("Proxmox 2 page", "Admin page", "Answers", "Does not answer", "The second Proxmox server's admin page does not answer")
+    r.card("pve2")
+    check("pve2", "On the home network", "Yes", "No", "pve2 does not answer")
+    check("pve2 health", "Its own report", "Healthy", "Problem", "pve2 reports a problem, or stopped reporting")
+    check("pve2 page", "Admin page", "Answers", "Does not answer", "pve2's admin page does not answer")
 
     r.card("Pi-hole", {"host": "pihole", "port": 8080, "path": "/admin/", "text": "Open Pi-hole"})
     check("Pi-hole DNS", "Lookups", "Answered", "Not answered", "Pi-hole does not answer lookups, so the house has no names")
@@ -432,10 +432,10 @@ def build(sources, first_seen):
         r.line("Outages", "Not known", state=UNSURE)
 
     r.card("Backups")
-    if gatus and not gatus_trouble and gatus.get("Nightly backup", {}).get("enabled") is False:
+    if gatus and not gatus_trouble and gatus.get("vault backup", {}).get("enabled") is False:
         r.line("Nightly backup", "Not connected yet")
     else:
-        check("Nightly backup", "Nightly backup", "Good", "Too old", "The vault's last good backup is too old")
+        check("vault backup", "Nightly backup", "Good", "Too old", "The vault's last good backup is too old")
 
     r.card("New devices")
     if watch:
