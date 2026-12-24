@@ -19,6 +19,8 @@ a backup go on it.
 - **The Pi monitors, and is the backup way into the home network** (2026-12-24). No Pi-hole, agents or tests run on it (2026-12-23). This replaces k's leave, earlier the same day,
   to run and test code on it. GitHub tests the scripts, in `.github/workflows/setup.yml`.
 - Pi-hole runs on the Dell, and the Pi only watches it (2026-12-23).
+- The one exception to "the Pi monitors": it gives the third vote for the Proxmox cluster (2026-12-24). Not installed yet:
+  [qdevice/README.md](qdevice/README.md).
 
 Everything else below is Claude's proposal.
 
@@ -48,7 +50,7 @@ Claude's proposal. Keep to this when changing it:
 
 ## What to build, in order
 
-The layout is `setup/` for scripts, `gatus/` and `home-watch/` for the checks, `dashboard/`, `uptime-kuma/` for the Compose file and a list of monitors and alerts, and `README.md`,
+The layout is `setup/` for scripts, `gatus/` and `home-watch/` for the checks, `qdevice/` for the notes on the third vote, `dashboard/`, `uptime-kuma/` for the Compose file and a list of monitors and alerts, and `README.md`,
 `RESTORE.md`, `CHANGELOG.md` and `.env.example` (names of secrets, no values) beside this file.
 
 ### 1. Make it rebuildable
@@ -112,5 +114,4 @@ k wants this (2026-12-24). How is Claude's proposal, and it is not set up yet. T
 
 - **Waking machines:** send Wake-on-LAN to the main PC, or to the Dell if it is turned on there.
 - **UPS watcher:** if k buys a rack UPS, tell the Dell to shut down safely in a long power cut.
-- **Tie-breaker vote** for Proxmox, only if k ever runs two Proxmox machines.
 - **Outside check:** something not at home that notices when the whole house is offline, because the Pi can't report that itself.

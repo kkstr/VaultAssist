@@ -54,3 +54,12 @@ jobs:
       - run: docker build -q -t pi setup/test
       - run: docker run -d --name pi --privileged -v "$PWD/setup:/setup:ro" pi
       - run: sleep 5; docker exec pi bash /setup/test/auto-updates.sh
+
+  qdevice:
+    # Not arm: Proxmox only has packages for amd64.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: for t in pi node; do docker build -q --target $t -t q-$t setup/test/qdevice; done
+      - run: bash setup/test/qdevice.sh

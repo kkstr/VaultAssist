@@ -7,6 +7,7 @@ and what k has decided, are in [CLAUDE.md](CLAUDE.md).
 | --- | --- |
 | [gatus/](gatus/README.md) | Gatus and home-watch: what is checked, the emails, new devices, and how to install them. On the Pi since 2026-12-24 |
 | [dashboard/](dashboard/README.md) | One page over all monitoring, at `http://raspi`. On the Pi since 2026-12-24 |
+| [qdevice/](qdevice/README.md) | The third vote for the Proxmox cluster. Not installed yet |
 | [setup/](setup) | Scripts that k runs with `sudo`, logged in to the Pi (`ssh krist@raspi`): `sudo bash ~/VaultAssist/setup/NAME.sh`. Without `--apply` they only check |
 | [RESTORE.md](RESTORE.md) | How to rebuild the Pi from a blank SD card. Never tried as a whole |
 | [CHANGELOG.md](CHANGELOG.md) | What changed on the Pi |
