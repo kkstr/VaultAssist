@@ -99,6 +99,14 @@ class Vault(Http):
         self.send("ok" if self.path == "/health" else "no", 200 if self.path == "/health" else 404)
 
 
+class Proxmox(Http):
+    name = "proxmox-page"
+
+
+class Proxmox2(Http):
+    name = "proxmox-2-page"
+
+
 class PiHole(Http):
     """The admin page and the few API answers that the dashboard asks for, in the shape of Pi-hole v6."""
 
@@ -203,13 +211,26 @@ def start(server):
 
 start(Server(("192.168.0.110", 22), Tcp))
 start(Server(("1.1.1.1", 443), Tcp))
-start(Udp(("192.168.0.110", 53), Dns))
+start(Udp(("192.168.0.13", 53), Dns))
 start(ThreadingHTTPServer(("192.168.0.1", 80), Http))
 start(ThreadingHTTPServer(("100.109.203.88", 7300), Vault))
-start(ThreadingHTTPServer(("100.109.203.88", 8080), PiHole))
+start(ThreadingHTTPServer(("192.168.0.13", 8080), PiHole))
+encrypted = ThreadingHTTPServer(("192.168.0.13", 443), PiHole)
+tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+tls.load_cert_chain(f"{CONTROL}/pihole.crt", f"{CONTROL}/pihole.key")
+# The greeting is left to each connection's own thread, so that a lost one doesn't hold up the others.
+encrypted.socket = tls.wrap_socket(encrypted.socket, server_side=True, do_handshake_on_connect=False)
+start(encrypted)
 mail = MailServer(("203.0.113.25", 465), Mail)
 mail.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 mail.tls.load_cert_chain(f"{CONTROL}/mail.crt", f"{CONTROL}/mail.key")
 start(mail)
+start(Server(("192.168.0.10", 22), Tcp))
+start(Server(("192.168.0.11", 22), Tcp))
+for address, node in (("192.168.0.10", Proxmox), ("192.168.0.11", Proxmox2)):
+    page = ThreadingHTTPServer((address, 8006), node)
+    # A certificate for another name, as good as self-made. Each connection's own thread does the greeting.
+    page.socket = mail.tls.wrap_socket(page.socket, server_side=True, do_handshake_on_connect=False)
+    start(page)
 print("ready", flush=True)
 threading.Event().wait()

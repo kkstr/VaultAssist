@@ -58,7 +58,7 @@ sudo bash "$script"
 [ "$(kuma_state)" = "$kuma" ]
 
 step "The config file as it is in the repository: every check passes"
-for name in dell vault pi-hole-dns pi-hole-blocking pi-hole-page internet modem home-watch; do until_true 30 is $name True; done
+for name in dell vault pi-hole-dns pi-hole-blocking pi-hole-page internet modem proxmox proxmox-page proxmox-2 proxmox-2-page home-watch; do until_true 30 is $name True; done
 [ "$(sudo docker image inspect -f '{{.Architecture}}' "$(sudo docker inspect -f '{{.Image}}' gatus)")" = arm64 ]
 sudo ss -Hltnp 'sport = :3002' | awk '{print $4}' | sort | paste -sd' ' | tee "$work/ports"
 [ "$(cat "$work/ports")" = "$(printf '%s\n' "$tail:3002" 127.0.0.1:3002 "$home:3002" | sort | paste -sd' ')" ]
@@ -125,6 +125,15 @@ push _dell-health "success=false&error=disk%20almost%20full"
 until_true 5 mailed "Dell health: Alert triggered" 1
 push _dell-health "success=true"
 until_true 5 mailed "Dell health: Alert resolved" 1
+push _proxmox-health "success=false&error=8%20of%209%20drives%20left"
+until_true 5 mailed "Proxmox health: Alert triggered" 1
+push _proxmox-health "success=true"
+until_true 5 mailed "Proxmox health: Alert resolved" 1
+push _proxmox-2-health "success=false&error=not%20running%3A%20110"
+until_true 5 mailed "Proxmox 2 health: Alert triggered" 1
+mailed "Proxmox health: Alert triggered" 1
+push _proxmox-2-health "success=true"
+until_true 5 mailed "Proxmox 2 health: Alert resolved" 1
 echo "and silence is noticed"
 until_true 50 mailed "Dell health: Alert triggered" 2
 curl -fs "$gatus/api/v1/endpoints/_dell-health/statuses" | grep -o 'no update received[^"]*' | tail -1
@@ -139,7 +148,9 @@ one_email() { # EMAIL-NAME
 }
 back() { until_true 30 mailed "$1: Alert resolved" 1; }
 down 192.168.0.110 tcp 22; one_email Dell; up 192.168.0.110 tcp 22; back Dell
-down 192.168.0.110 udp 53; one_email "Pi-hole DNS"; up 192.168.0.110 udp 53; back "Pi-hole DNS"
+down 192.168.0.10 tcp 22; one_email Proxmox; mailed "Dell: Alert triggered" 1; up 192.168.0.10 tcp 22; back Proxmox
+down 192.168.0.11 tcp 22; one_email "Proxmox 2"; mailed "Proxmox: Alert triggered" 1; up 192.168.0.11 tcp 22; back "Proxmox 2"
+down 192.168.0.13 udp 53; one_email "Pi-hole DNS"; up 192.168.0.13 udp 53; back "Pi-hole DNS"
 until_true 60 is pi-hole-blocking True
 # That was long enough for the blocking check too, at this speed.
 rm -f "$control"/mail-[0-9]*

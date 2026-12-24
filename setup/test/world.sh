@@ -40,7 +40,7 @@ make_world() {
     world ip link set to-pi master lan up
     world ip link set lo up
     world ip link set lan address 00:00:5e:00:53:01 up
-    for address in 192.168.0.1/24 192.168.0.110/24 100.109.203.88/32 1.1.1.1/32 203.0.113.25/32; do
+    for address in 192.168.0.1/24 192.168.0.10/24 192.168.0.11/24 192.168.0.13/24 192.168.0.110/24 100.109.203.88/32 1.1.1.1/32 203.0.113.25/32; do
         world ip address add "$address" dev lan
     done
     sudo ip link set home0 up
@@ -60,13 +60,16 @@ make_world() {
     sudo cp "$control/mail.crt" /usr/local/share/ca-certificates/stand-in.crt
     sudo update-ca-certificates >/dev/null 2>&1
     echo "203.0.113.25 smtp.gmail.com" | sudo tee -a /etc/hosts >/dev/null
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=pi.hole \
+        -addext subjectAltName=DNS:pi.hole,IP:192.168.0.13 -keyout "$control/pihole.key" -out "$control/pihole.crt" 2>/dev/null
     chmod 755 "$control"
     world python3 "$test_folder/stand-ins.py" "$control" >"$control/stand-ins.log" 2>&1 &
     until_true 10 grep -q ready "$control/stand-ins.log"
 }
-# The only things changed in the copy: Gatus finds the made-up mail server and trusts it.
+# The only things changed in the copy: Gatus finds the made-up mail server and trusts it, and the dashboard the made-up Pi-hole.
 copy_for_test() { # FOLDER
     cp -r "$test_folder/../.." "$1"
+    cp "$control/pihole.crt" "$1/dashboard/pihole.crt"
     python3 - "$1/gatus/compose.yaml" "$control/mail.crt" <<'PY'
 import sys
 path, certificate = sys.argv[1:]

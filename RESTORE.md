@@ -104,6 +104,7 @@ sudo bash ~/VaultAssist/setup/gatus.sh --show-dell-token
 ```
 
 Give the Dell the new token, as VaultServer describes. The dashboard asks for two keys: see [dashboard/README.md](dashboard/README.md).
+If Pi-hole's container was built again too, put its new certificate in `dashboard/pihole.crt` first.
 
 ## 7. Check
 

@@ -11,6 +11,7 @@ import os
 import re
 import signal
 import socket
+import ssl
 import sys
 import threading
 import time
@@ -23,7 +24,7 @@ import yaml
 
 GATUS = "http://127.0.0.1:3002"
 KUMA = "http://127.0.0.1:3001"
-PIHOLE = "http://100.109.203.88:8080"  # Over Tailscale, which encrypts the password on its way.
+PIHOLE = "https://192.168.0.13"  # Encrypted, because of the password. pihole.crt is how the dashboard knows it.
 GATUS_CONFIG = "/etc/vaultassist/gatus/config.yaml"
 HOME_WATCH = "/run/vaultassist/home-watch.json"
 HEAT = "/sys/class/thermal/thermal_zone0/temp"
@@ -47,7 +48,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
+# Pi-hole is the only one asked with https, so its own certificate is the only one that is trusted.
+encrypted = urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=os.path.join(FILES, "pihole.crt")))
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect, encrypted)
 
 
 def ask(url, headers=None, body=None, method=None):
@@ -373,11 +376,21 @@ def build(sources, first_seen):
     r.card("Vault", {"host": "vault", "port": 7300, "text": "Open the vault"})
     check("Vault", "Server", "Answers", "Does not answer", "The vault does not answer")
 
-    r.card("Dell")
-    check("Dell", "On the home network", "Yes", "No", "The Dell does not answer")
-    check("Dell health", "Its own report", "Healthy", "Problem", "The Dell reports a problem, or stopped reporting")
+    r.card("Vault's machine")
+    check("Dell", "On the home network", "Yes", "No", "The vault's machine does not answer")
+    check("Dell health", "Its own report", "Healthy", "Problem", "The vault's machine reports a problem, or stopped reporting")
 
-    r.card("Pi-hole", {"host": "dell", "port": 8080, "path": "/admin/", "text": "Open Pi-hole"})
+    r.card("Proxmox server")
+    check("Proxmox", "On the home network", "Yes", "No", "The Proxmox server does not answer")
+    check("Proxmox health", "Its own report", "Healthy", "Problem", "The Proxmox server reports a problem, or stopped reporting")
+    check("Proxmox page", "Admin page", "Answers", "Does not answer", "The Proxmox server's admin page does not answer")
+
+    r.card("Proxmox server 2")
+    check("Proxmox 2", "On the home network", "Yes", "No", "The second Proxmox server does not answer")
+    check("Proxmox 2 health", "Its own report", "Healthy", "Problem", "The second Proxmox server reports a problem, or stopped reporting")
+    check("Proxmox 2 page", "Admin page", "Answers", "Does not answer", "The second Proxmox server's admin page does not answer")
+
+    r.card("Pi-hole", {"host": "pihole", "port": 8080, "path": "/admin/", "text": "Open Pi-hole"})
     check("Pi-hole DNS", "Lookups", "Answered", "Not answered", "Pi-hole does not answer lookups, so the house has no names")
     check("Pi-hole blocking", "A known ad name", "Blocked", "Not blocked", "Pi-hole does not block ads")
     check("Pi-hole page", "Admin page", "Answers", "Does not answer", "Pi-hole's admin page does not answer")
