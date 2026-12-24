@@ -180,7 +180,8 @@ fails nodes --together
 on pve 'echo alone > /etc/pve/alone.txt'
 power pve2; within 90 pve "2 of 3 Yes"
 nodes --together
-[ "$(on pve2 'cat /etc/pve/alone.txt')" = alone ]; on pve 'rm /etc/pve/alone.txt'
+# The cluster's files follow a few seconds after the votes.
+on pve2 'for _ in $(seq 30); do grep -qs alone /etc/pve/alone.txt && exit 0; sleep 1; done; exit 1'; on pve 'rm /etc/pve/alone.txt'
 power raspi; all_well
 on pve 'cmp /etc/pve/corosync.conf /etc/corosync/corosync.conf'
 
