@@ -19,7 +19,7 @@ a backup go on it.
 - **The Pi monitors, and is the backup way into the home network** (2026-12-24). No Pi-hole, agents or tests run on it (2026-12-23). This replaces k's leave, earlier the same day,
   to run and test code on it. GitHub tests the scripts, in `.github/workflows/setup.yml`.
 - The Pi only watches Pi-hole (2026-12-23). It moves from the Dell to a container of its own on Proxmox, at `192.168.0.13` (2026-12-24).
-- The one exception to "the Pi monitors": it gives the third vote for the Proxmox cluster (2026-12-24). Not installed yet:
+- The one exception to "the Pi monitors": it gives the third vote for the Proxmox cluster (2026-12-24). Installed that night:
   [qdevice/README.md](qdevice/README.md).
 
 Everything else below is Claude's proposal.

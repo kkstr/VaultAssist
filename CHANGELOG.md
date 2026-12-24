@@ -2,6 +2,11 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
+## 2026-12-24, at about 23:00
+
+`corosync-qnetd` gives the third vote for the Proxmox cluster, on port 5403 of the home address, for the two nodes only. k ran the Pi's part. See
+[qdevice/README.md](qdevice/README.md).
+
 ## 2026-12-24, night
 
 Installed by k at about 22:24, with the reports from `vault`, `pve` and `pve2` switched right after.

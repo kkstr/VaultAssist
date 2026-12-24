@@ -1,15 +1,15 @@
 # The third vote for the Proxmox cluster
 
-**Not installed yet** (2026-12-24). It was rehearsed on throwaway systems: see [What has been tried](#what-has-been-tried).
+**Installed on 2026-12-24, at about 23:00:** 3 of 3 votes. The vault and Pi-hole kept running. It was rehearsed on throwaway systems first: see [What has been tried](#what-has-been-tried).
 
 The cluster `home` has two nodes, `pve` and `pve2`, with one vote each. A node may only start or change guests with more than half
-of all votes, so today either node is stuck as soon as the other is off. The Pi gives a third vote. Then any one of the three can be off.
+of all votes, so with two votes either node is stuck as soon as the other is off. The Pi gives a third vote, so any one of the three can be off.
 
 k asked for this on the Pi (2026-12-24). It is the one exception to "the Pi only monitors". How is Claude's proposal.
 
 ## What it changes
 
-| Off | Today, two votes | With the Pi's vote |
+| Off | Two votes, as before | With the Pi's vote |
 | --- | --- | --- |
 | Nothing | Fine | Fine, 3 of 3 |
 | `pve2` | `pve` can't start or change guests | Fine, 2 of 3 |
@@ -22,8 +22,8 @@ k asked for this on the Pi (2026-12-24). It is the one exception to "the Pi only
 - **After a power cut** the order doesn't matter. `vault` starts as soon as `pve` and either `pve2` or the Pi are up. A node
   that is up alone waits.
 - **If the nodes lose sight of each other** but both see the Pi, only one of them gets its vote.
-- **The Pi went off by itself on 2026-12-24 at about 17:50,** and why isn't known. With this set up, that costs nothing by itself. But
-  while it is off, a node that goes off too leaves the other stuck, as today. It is a spare, not a reason to trust the Pi more.
+- **The Pi went off by itself on 2026-12-24 at about 17:50,** and why isn't known. That costs nothing by itself now. But
+  while it is off, a node that goes off too leaves the other stuck, as before. It is a spare, not a reason to trust the Pi more.
 
 ## On the Pi
 
@@ -58,7 +58,7 @@ After steps 3 and 5, compare the SHA-256 that is shown with the one from the ste
 
 - **Only step 7 changes the cluster.** Between its two halves there are 2 of 3 votes, which is enough. If three aren't
   reached within about 90 seconds, it goes back to two by itself. If a node or its network fails in that very moment, the
-  other is stuck, just as it would be today.
+  other is stuck, just as it would have been before.
 - No step restarts corosync, a node or a guest. The script compares them before and after.
 - Keep `qdevice-nodes.sh` in `/root/qdevice` on **both** nodes, for an emergency.
 
@@ -94,7 +94,7 @@ votes come back by themselves. If neither can be:
 bash /root/qdevice/qdevice-nodes.sh --alone
 ```
 
-`pvecm expected 1` alone, which works today, **no longer helps** once the third vote is set up. When the other node is back, on the same
+`pvecm expected 1` alone **no longer helps**, since the third vote is set up. When the other node is back, on the same
 node: `bash /root/qdevice/qdevice-nodes.sh --together`.
 
 ## Updates on the nodes
@@ -112,26 +112,8 @@ Nothing fails when the Pi's vote is missing, so it has to be looked for. The bes
 vote itself. A check of port 5403 by Gatus would only show that the program listens, and would need the port opened for Docker's
 network.
 
-Today those reports only say when there is no majority. To make them count, this would replace `check_cluster` in VaultServer's
-`monitor/pve-health.sh` (proposed, not in there yet):
-
-```bash
-check_cluster() {
-    local conf=$guests/corosync.conf said have want lost=''
-    [ -e "$conf" ] || return 0 # A server on its own.
-    said=$(corosync-quorumtool -s 2>/dev/null) || true # It also fails when votes are short.
-    if ! grep -q '^Quorate: *Yes' <<<"$said"; then wrong cluster "no majority in the cluster"; return; fi
-    # From the settings, because corosync itself expects fewer after it started alone.
-    want=$(awk '/^ *(quorum_)?votes:/ {n += $2} END {print n + 0}' "$conf")
-    have=$(awk '/^Total votes:/ {print $3}' <<<"$said")
-    [ "$have" -lt "$want" ] || return 0
-    if grep -q '^ *device *{' "$conf" && ! grep -Eq '^ *0 +1 +Qdevice' <<<"$said"; then lost=", the Pi's is missing"; fi
-    wrong cluster "$have of $want votes in the cluster$lost"
-}
-```
-
-It was only tried on written-down answers of `corosync-quorumtool`. It also tells when the other node is off. As with the other faults, the email
-comes after about 15 minutes, and from both nodes. If the Pi itself is off, nobody is told, as today.
+So `check_cluster` in VaultServer's `monitor/pve-health.sh` compares the votes there are with the votes in the settings. It also tells when the other node is off. As with the other
+faults, the email comes after about 15 minutes, and from both nodes. If the Pi itself is off, nobody is told, as before.
 
 ## What has been tried
 
@@ -152,5 +134,4 @@ On 2026-12-24, on the main PC in a virtual machine that was thrown away:
 | `pve2` gone for good | The two commands above: 2 of 2, then 1 of 1 |
 | Port 5403 | Open for the nodes, closed for another address at home |
 
-**Not shown by it:** real virtual machines (a stand-in process was watched), a real restart of a node with "Start at boot", the Pi's own
-hardware and arm64 package, and its Docker and Tailscale beside it.
+**On the real machines,** setting it up worked, beside the Pi's Docker and Tailscale. **Not tried there:** turning a node or the Pi off, a restart with "Start at boot", and `--alone`.
