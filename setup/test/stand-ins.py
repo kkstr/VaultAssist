@@ -99,6 +99,10 @@ class Vault(Http):
         self.send("ok" if self.path == "/health" else "no", 200 if self.path == "/health" else 404)
 
 
+class Proxmox(Http):
+    name = "proxmox-page"
+
+
 class PiHole(Http):
     """The admin page and the few API answers that the dashboard asks for, in the shape of Pi-hole v6."""
 
@@ -211,5 +215,9 @@ mail = MailServer(("203.0.113.25", 465), Mail)
 mail.tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 mail.tls.load_cert_chain(f"{CONTROL}/mail.crt", f"{CONTROL}/mail.key")
 start(mail)
+start(Server(("192.168.0.10", 22), Tcp))
+page = ThreadingHTTPServer(("192.168.0.10", 8006), Proxmox)
+page.socket = mail.tls.wrap_socket(page.socket, server_side=True)  # A certificate for another name, as good as self-made.
+start(page)
 print("ready", flush=True)
 threading.Event().wait()

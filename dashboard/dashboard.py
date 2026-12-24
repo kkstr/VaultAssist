@@ -377,6 +377,11 @@ def build(sources, first_seen):
     check("Dell", "On the home network", "Yes", "No", "The Dell does not answer")
     check("Dell health", "Its own report", "Healthy", "Problem", "The Dell reports a problem, or stopped reporting")
 
+    r.card("Proxmox server")
+    check("Proxmox", "On the home network", "Yes", "No", "The Proxmox server does not answer")
+    check("Proxmox health", "Its own report", "Healthy", "Problem", "The Proxmox server reports a problem, or stopped reporting")
+    check("Proxmox page", "Admin page", "Answers", "Does not answer", "The Proxmox server's admin page does not answer")
+
     r.card("Pi-hole", {"host": "dell", "port": 8080, "path": "/admin/", "text": "Open Pi-hole"})
     check("Pi-hole DNS", "Lookups", "Answered", "Not answered", "Pi-hole does not answer lookups, so the house has no names")
     check("Pi-hole blocking", "A known ad name", "Blocked", "Not blocked", "Pi-hole does not block ads")

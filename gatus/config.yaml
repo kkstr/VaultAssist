@@ -104,6 +104,25 @@ endpoints:
     conditions:
       - "[CONNECTED] == true"
 
+  # The machine that `vault` is a virtual machine on. The home address, so that Tailscale isn't needed.
+  - name: Proxmox
+    url: tcp://192.168.0.10:22
+    interval: 60s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: email
+        description: The Proxmox server does not answer on the home network. The vault runs on it, so other emails that come now most likely have the same cause.
+
+  # No email. Its certificate is its own, so it isn't checked.
+  - name: Proxmox page
+    url: https://192.168.0.10:8006
+    interval: 5m
+    client:
+      insecure: true
+    conditions:
+      - "[STATUS] == 200"
+
 # Pushed from elsewhere. One failure is enough for an email, because whoever pushes has already judged.
 # If nothing arrives within "interval", that counts as a failure too.
 external-endpoints:
@@ -117,6 +136,18 @@ external-endpoints:
         failure-threshold: 1
         success-threshold: 1
         description: The Dell reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
+
+  # Pushed by the Proxmox server every 5 minutes: its drives, storage, hardware, and the machines on it. It uses the same token as
+  # the Dell, because it holds the Dell's whole disk anyway.
+  - name: Proxmox health
+    token: "${DELL_TOKEN}"
+    heartbeat:
+      interval: 20m
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        description: The Proxmox server reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
 
   # NOT CONNECTED YET. When backups are, change "false" to "true".
   # The Dell pushes every hour whether the last good backup is recent enough. A push that got lost then does no harm.
