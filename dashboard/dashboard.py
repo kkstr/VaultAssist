@@ -375,6 +375,7 @@ def build(sources, first_seen):
 
     r.card("PDMLite", {"host": "vault", "port": 7300, "text": "Open the vault"})
     check("PDMLite", "Server", "Answers", "Does not answer", "PDMLite does not answer")
+    check("PDMLite jobs", "Damage check and backups", "Well", "Problem", "The vault's damage check or a backup failed or is late")
 
     r.card("vault")
     check("vault", "On the home network", "Yes", "No", "vault does not answer")
