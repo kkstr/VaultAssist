@@ -74,13 +74,14 @@ grep "Pi-hole refuses the dashboard's password" "$work/installed"
 sudo bash "$script"
 [ "$(sudo ss -Hltn 'sport = :80' | awk '{print $4}' | sort | paste -sd' ')" = "$tail:80 $home:80" ]
 dell_token=$(sudo sed -n 's/^DELL_TOKEN=//p' /etc/vaultassist/gatus.env)
-dell_says() {
+says() {
     printf 'Authorization: Bearer %s\n' "$dell_token" |
-        world curl -fsS --max-time 20 -X POST -H @- "http://$tail:3002/api/v1/endpoints/_dell-health/external?$1"
+        world curl -fsS --max-time 20 -X POST -H @- "http://$tail:3002/api/v1/endpoints/$1/external?$2"
 }
+dell_says() { says _vault-health "$1"; says _pve-health "success=true"; says _pve2-health "success=true"; }
 
 step "The Dell has said nothing yet: that is not healthy"
-within 20 wrong "Dell health: nothing heard yet" unsure
+within 20 wrong "vault health: nothing heard yet" unsure
 verdict unsure
 dell_says "success=true"
 
@@ -96,24 +97,41 @@ look all-good
 
 if [ "$part" = sources ]; then
 step "Each source down, slow or talking nonsense. The page stays quick and the others stay"
-down 100.109.203.88 tcp 7300; case_of "vault down" "The vault does not answer" problem; look vault-down
-sleep 10; wrong "The vault does not answer" problem; is '.wrong[0].since >= 10'
+down 100.109.203.88 tcp 7300; case_of "vault down" "PDMLite does not answer" problem; look vault-down
+sleep 10; wrong "PDMLite does not answer" problem; is '.wrong[0].since >= 10'
 up 100.109.203.88 tcp 7300; fine_again
-for how in slow nonsense error; do behave vault $how; case_of "vault $how" "The vault does not answer" problem; behave vault ok; fine_again; done
-down 192.168.0.110 tcp 22; case_of "Dell down" "The Dell does not answer" problem; up 192.168.0.110 tcp 22; fine_again
-down 192.168.0.110 udp 53; case_of "lookups down" "does not answer lookups" problem; up 192.168.0.110 udp 53; fine_again
+for how in slow nonsense error; do behave vault $how; case_of "vault $how" "PDMLite does not answer" problem; behave vault ok; fine_again; done
+down 192.168.0.110 tcp 22; case_of "Dell down" "vault does not answer" problem; up 192.168.0.110 tcp 22; fine_again
+down 192.168.0.13 udp 53; case_of "lookups down" "does not answer lookups" problem; up 192.168.0.13 udp 53; fine_again
 behave blocking off; case_of "ads not blocked" "does not block ads" problem; behave blocking ok; fine_again
 down 192.168.0.1 tcp 80; case_of "modem down" "The modem does not answer" problem; up 192.168.0.1 tcp 80; fine_again
 dell_says "success=false&error=%3Cb%3Edisk%20almost%20full%3C%2Fb%3E"
-case_of "Dell reports" "The Dell reports a problem" problem
-line Dell "Its own report" '.note == "<b>disk almost full</b>"'
+case_of "Dell reports" "vault reports a problem" problem
+line vault "Its own report" '.note == "<b>disk almost full</b>"'
 look dell-problem
 dell_says "success=true"; fine_again
 
+down 192.168.0.10 tcp 22; case_of "Proxmox down" "pve does not answer" problem; up 192.168.0.10 tcp 22; fine_again
+says _pve-health "success=false&error=8%20of%209%20drives%20left"
+case_of "Proxmox reports" "pve reports a problem" problem
+line pve "Its own report" '.note == "8 of 9 drives left"'
+dell_says "success=true"; fine_again
+down 192.168.0.11 tcp 22; case_of "Proxmox 2 down" "pve2 does not answer" problem; up 192.168.0.11 tcp 22; fine_again
+says _pve2-health "success=false&error=not%20running%3A%20110"
+case_of "Proxmox 2 reports" "pve2 reports a problem" problem
+dell_says "success=true"; fine_again
+
 echo "Pi-hole's numbers"
-down 100.109.203.88 tcp 8080; case_of "Pi-hole page down" "Pi-hole does not answer" unsure
+down 192.168.0.13 tcp 443; case_of "Pi-hole page down" "Pi-hole does not answer" unsure
 line Pi-hole Blocking '.state == "unsure"'
-up 100.109.203.88 tcp 8080; fine_again
+up 192.168.0.13 tcp 443; fine_again
+echo "Another machine in Pi-hole's place, with a certificate of its own, never gets the password"
+sudo rm -f "$control/pihole-tries"
+sudo cp "$control/mail.crt" /usr/local/lib/vaultassist-dashboard/pihole.crt
+sudo systemctl restart dashboard; case_of "unknown certificate" "Pi-hole does not answer" unsure
+fails test -e "$control/pihole-tries"
+sudo cp "$control/pihole.crt" /usr/local/lib/vaultassist-dashboard/pihole.crt
+sudo systemctl restart dashboard; fine_again
 for how in slow nonsense; do
     behave pihole-api $how
     case_of "Pi-hole $how" "Pi-hole (does not answer|gives an answer that makes no sense)" unsure
@@ -159,18 +177,18 @@ down 1.1.1.1 tcp 443; case_of "internet down" "The internet is down" problem; li
 
 step "Gatus down, hanging, and starting afresh"
 sudo docker stop -t 1 gatus >/dev/null; case_of "Gatus down" "Gatus does not answer" problem
-line Vault Server '.value == "Not known" and .state == "unsure"'
+line PDMLite Server '.value == "Not known" and .state == "unsure"'
 line Backups "Nightly backup" '.state == "unsure"'
 look gatus-down
 sudo docker start gatus >/dev/null
-within 30 wrong "Dell health: nothing heard yet" unsure
+within 30 wrong "vault health: nothing heard yet" unsure
 dell_says "success=true"; sudo systemctl start home-watch
 fine_again
 sudo docker pause gatus >/dev/null; case_of "Gatus hangs" "Gatus (does not answer|takes too long)" problem; sudo docker unpause gatus >/dev/null; fine_again
 
 step "The backups become connected, and nothing has come in yet"
 sudo sed -i 's/enabled: false/enabled: true/' /etc/vaultassist/gatus/config.yaml
-case_of "backup silent" "Nightly backup: nothing heard yet" unsure
+case_of "backup silent" "vault backup: nothing heard yet" unsure
 sudo sed -i 's/enabled: true/enabled: false/' /etc/vaultassist/gatus/config.yaml
 fine_again
 

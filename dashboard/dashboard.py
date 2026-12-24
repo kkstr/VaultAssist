@@ -11,6 +11,7 @@ import os
 import re
 import signal
 import socket
+import ssl
 import sys
 import threading
 import time
@@ -23,7 +24,7 @@ import yaml
 
 GATUS = "http://127.0.0.1:3002"
 KUMA = "http://127.0.0.1:3001"
-PIHOLE = "http://100.109.203.88:8080"  # Over Tailscale, which encrypts the password on its way.
+PIHOLE = "https://192.168.0.13"  # Encrypted, because of the password. pihole.crt is how the dashboard knows it.
 GATUS_CONFIG = "/etc/vaultassist/gatus/config.yaml"
 HOME_WATCH = "/run/vaultassist/home-watch.json"
 HEAT = "/sys/class/thermal/thermal_zone0/temp"
@@ -47,7 +48,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
+# Pi-hole is the only one asked with https, so its own certificate is the only one that is trusted.
+encrypted = urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=os.path.join(FILES, "pihole.crt")))
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect, encrypted)
 
 
 def ask(url, headers=None, body=None, method=None):
@@ -370,14 +373,24 @@ def build(sources, first_seen):
             r.line(label, "Failed once, checking again", age, UNSURE)
             r.tell(UNSURE, f"{name}: failed once, checking again", found["since"])
 
-    r.card("Vault", {"host": "vault", "port": 7300, "text": "Open the vault"})
-    check("Vault", "Server", "Answers", "Does not answer", "The vault does not answer")
+    r.card("PDMLite", {"host": "vault", "port": 7300, "text": "Open the vault"})
+    check("PDMLite", "Server", "Answers", "Does not answer", "PDMLite does not answer")
 
-    r.card("Dell")
-    check("Dell", "On the home network", "Yes", "No", "The Dell does not answer")
-    check("Dell health", "Its own report", "Healthy", "Problem", "The Dell reports a problem, or stopped reporting")
+    r.card("vault")
+    check("vault", "On the home network", "Yes", "No", "vault does not answer")
+    check("vault health", "Its own report", "Healthy", "Problem", "vault reports a problem, or stopped reporting")
 
-    r.card("Pi-hole", {"host": "dell", "port": 8080, "path": "/admin/", "text": "Open Pi-hole"})
+    r.card("pve")
+    check("pve", "On the home network", "Yes", "No", "pve does not answer")
+    check("pve health", "Its own report", "Healthy", "Problem", "pve reports a problem, or stopped reporting")
+    check("pve page", "Admin page", "Answers", "Does not answer", "pve's admin page does not answer")
+
+    r.card("pve2")
+    check("pve2", "On the home network", "Yes", "No", "pve2 does not answer")
+    check("pve2 health", "Its own report", "Healthy", "Problem", "pve2 reports a problem, or stopped reporting")
+    check("pve2 page", "Admin page", "Answers", "Does not answer", "pve2's admin page does not answer")
+
+    r.card("Pi-hole", {"host": "pihole", "port": 8080, "path": "/admin/", "text": "Open Pi-hole"})
     check("Pi-hole DNS", "Lookups", "Answered", "Not answered", "Pi-hole does not answer lookups, so the house has no names")
     check("Pi-hole blocking", "A known ad name", "Blocked", "Not blocked", "Pi-hole does not block ads")
     check("Pi-hole page", "Admin page", "Answers", "Does not answer", "Pi-hole's admin page does not answer")
@@ -419,10 +432,10 @@ def build(sources, first_seen):
         r.line("Outages", "Not known", state=UNSURE)
 
     r.card("Backups")
-    if gatus and not gatus_trouble and gatus.get("Nightly backup", {}).get("enabled") is False:
+    if gatus and not gatus_trouble and gatus.get("vault backup", {}).get("enabled") is False:
         r.line("Nightly backup", "Not connected yet")
     else:
-        check("Nightly backup", "Nightly backup", "Good", "Too old", "The vault's last good backup is too old")
+        check("vault backup", "Nightly backup", "Good", "Too old", "The vault's last good backup is too old")
 
     r.card("New devices")
     if watch:

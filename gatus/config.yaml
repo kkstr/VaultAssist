@@ -2,8 +2,8 @@
 # ${...} comes from /etc/vaultassist/gatus.env, which setup/gatus.sh makes.
 #
 # What Gatus v5.38.0 does, read from its source:
-# - An email that can't be sent is tried again at every later check, for as long as that check still fails. So if the Dell
-#   and the internet are both down, the Dell's email arrives once the internet is back.
+# - An email that can't be sent is tried again at every later check, for as long as that check still fails. So if vault
+#   and the internet are both down, its email arrives once the internet is back.
 # - A check that recovers before its email could be sent sends nothing. An internet outage is always like that. So
 #   "Internet" has no email of its own, and home-watch reports the outage afterwards, through "Internet outage".
 # - An "it works again" email is tried only once.
@@ -34,18 +34,20 @@ alerting:
       failure-threshold: 3
       success-threshold: 2
 
+# Each check is called after the machine or program that it watches (k, 2026-12-24). "vault" is the virtual machine, and PDMLite
+# the program on it.
 endpoints:
-  # The home address, so that Tailscale isn't needed to know whether the Dell is up.
-  - name: Dell
+  # The home address, so that Tailscale isn't needed to know whether vault is up.
+  - name: vault
     url: tcp://192.168.0.110:22
     interval: 60s
     conditions:
       - "[CONNECTED] == true"
     alerts:
       - type: email
-        description: The Dell does not answer on the home network. Names in the house depend on it.
+        description: The virtual machine vault, on pve, does not answer on the home network. Pi-hole is not on it, so names in the house should still work.
 
-  - name: Vault
+  - name: PDMLite
     url: http://100.109.203.88:7300/health
     interval: 60s
     conditions:
@@ -53,10 +55,10 @@ endpoints:
       - "[BODY] == ok"
     alerts:
       - type: email
-        description: The vault does not answer over Tailscale. If there is no email about the Dell, PDMLite or Tailscale stopped.
+        description: PDMLite, the vault program, does not answer over Tailscale. If there is no email about the machine vault, PDMLite or Tailscale stopped.
 
   - name: Pi-hole DNS
-    url: 192.168.0.110
+    url: 192.168.0.13
     interval: 60s
     dns:
       query-name: example.com
@@ -67,11 +69,11 @@ endpoints:
       - "[BODY] != 0.0.0.0"
     alerts:
       - type: email
-        description: Pi-hole does not answer lookups, so the house has no names. The way around it is in VaultServer, services/pihole/README.md.
+        description: Pi-hole does not answer lookups, so the house has no names. It is container 110 on pve2. The way around it is in ServerDocumentation, guests/pihole/README.md.
 
   # Slow on purpose: about 30 minutes, so that switching blocking off for a moment sends nothing.
   - name: Pi-hole blocking
-    url: 192.168.0.110
+    url: 192.168.0.13
     interval: 5m
     dns:
       query-name: ad.doubleclick.net
@@ -86,7 +88,7 @@ endpoints:
 
   # The next three send no email. They are on the page and on the dashboard.
   - name: Pi-hole page
-    url: http://100.109.203.88:8080/admin/
+    url: http://192.168.0.13:8080/admin/
     interval: 5m
     conditions:
       - "[STATUS] == 200"
@@ -104,11 +106,48 @@ endpoints:
     conditions:
       - "[CONNECTED] == true"
 
+  # The machine that `vault` is a virtual machine on. The home address, so that Tailscale isn't needed.
+  - name: pve
+    url: tcp://192.168.0.10:22
+    interval: 60s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: email
+        description: The Proxmox server pve does not answer on the home network. The vault runs on it, so other emails that come now most likely have the same cause.
+
+  # No email. Its certificate is its own, so it isn't checked.
+  - name: pve page
+    url: https://192.168.0.10:8006
+    interval: 5m
+    client:
+      insecure: true
+    conditions:
+      - "[STATUS] == 200"
+
+  # The second machine, which Pi-hole's container runs on.
+  - name: pve2
+    url: tcp://192.168.0.11:22
+    interval: 60s
+    conditions:
+      - "[CONNECTED] == true"
+    alerts:
+      - type: email
+        description: The Proxmox server pve2 does not answer on the home network. Pi-hole runs on it, so the house most likely has no names. The way around it is in ServerDocumentation, guests/pihole/README.md.
+
+  - name: pve2 page
+    url: https://192.168.0.11:8006
+    interval: 5m
+    client:
+      insecure: true
+    conditions:
+      - "[STATUS] == 200"
+
 # Pushed from elsewhere. One failure is enough for an email, because whoever pushes has already judged.
 # If nothing arrives within "interval", that counts as a failure too.
 external-endpoints:
-  # The Dell pushes every 5 minutes.
-  - name: Dell health
+  # vault pushes every 5 minutes.
+  - name: vault health
     token: "${DELL_TOKEN}"
     heartbeat:
       interval: 20m
@@ -116,11 +155,33 @@ external-endpoints:
       - type: email
         failure-threshold: 1
         success-threshold: 1
-        description: The Dell reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
+        description: The virtual machine vault reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
+
+  # Pushed by the Proxmox server every 5 minutes: its drives, storage, hardware, and the machines on it. It uses the same token as
+  # vault, because it holds vault's whole disk anyway.
+  - name: pve health
+    token: "${DELL_TOKEN}"
+    heartbeat:
+      interval: 20m
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        description: The Proxmox server pve reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
+
+  - name: pve2 health
+    token: "${DELL_TOKEN}"
+    heartbeat:
+      interval: 20m
+    alerts:
+      - type: email
+        failure-threshold: 1
+        success-threshold: 1
+        description: The Proxmox server pve2 reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
 
   # NOT CONNECTED YET. When backups are, change "false" to "true".
-  # The Dell pushes every hour whether the last good backup is recent enough. A push that got lost then does no harm.
-  - name: Nightly backup
+  # vault pushes every hour whether the last good backup is recent enough. A push that got lost then does no harm.
+  - name: vault backup
     enabled: false
     token: "${DELL_TOKEN}"
     heartbeat:
@@ -129,7 +190,7 @@ external-endpoints:
       - type: email
         failure-threshold: 1
         success-threshold: 1
-        description: The last good backup of the vault is too old, or the Dell has not said anything about it for 3 hours.
+        description: The last good backup of the vault is too old, or the virtual machine vault has not said anything about it for 3 hours.
 
   # The rest is pushed by home-watch, on the Pi itself.
   - name: Home watch

@@ -58,7 +58,7 @@ sudo bash "$script"
 [ "$(kuma_state)" = "$kuma" ]
 
 step "The config file as it is in the repository: every check passes"
-for name in dell vault pi-hole-dns pi-hole-blocking pi-hole-page internet modem home-watch; do until_true 30 is $name True; done
+for name in vault pdmlite pi-hole-dns pi-hole-blocking pi-hole-page internet modem pve pve-page pve2 pve2-page home-watch; do until_true 30 is $name True; done
 [ "$(sudo docker image inspect -f '{{.Architecture}}' "$(sudo docker inspect -f '{{.Image}}' gatus)")" = arm64 ]
 sudo ss -Hltnp 'sport = :3002' | awk '{print $4}' | sort | paste -sd' ' | tee "$work/ports"
 [ "$(cat "$work/ports")" = "$(printf '%s\n' "$tail:3002" 127.0.0.1:3002 "$home:3002" | sort | paste -sd' ')" ]
@@ -109,27 +109,36 @@ sed -i 's/^OUTAGE = 150/OUTAGE = 5/' "$work/fast/home-watch/home-watch.py"
 script=$work/fast/setup/gatus.sh
 sudo setsid bash "$script" --apply </dev/null
 sudo systemctl stop home-watch.timer # From here on, each round is started by hand.
-for name in dell vault pi-hole-dns pi-hole-blocking pi-hole-page internet modem; do until_true 20 is $name True; done
+for name in vault pdmlite pi-hole-dns pi-hole-blocking pi-hole-page internet modem; do until_true 20 is $name True; done
 
 step "The Dell's pushes. Its token opens nothing else"
 push() { # KEY QUERY, the way the Dell does it
     printf 'Authorization: Bearer %s\n' "$dell_token" |
         world curl -fsS --max-time 20 -X POST -H @- "http://$tail:3002/api/v1/endpoints/$1/external?$2"
 }
-push _dell-health "success=true"
-is dell-health True
+push _vault-health "success=true"
+is vault-health True
 fails push _new-devices "success=false"
 fails push _home-watch "success=true"
-dell_token=wrong fails push _dell-health "success=true"
-push _dell-health "success=false&error=disk%20almost%20full"
-until_true 5 mailed "Dell health: Alert triggered" 1
-push _dell-health "success=true"
-until_true 5 mailed "Dell health: Alert resolved" 1
+dell_token=wrong fails push _vault-health "success=true"
+push _vault-health "success=false&error=disk%20almost%20full"
+until_true 5 mailed "vault health: Alert triggered" 1
+push _vault-health "success=true"
+until_true 5 mailed "vault health: Alert resolved" 1
+push _pve-health "success=false&error=8%20of%209%20drives%20left"
+until_true 5 mailed "pve health: Alert triggered" 1
+push _pve-health "success=true"
+until_true 5 mailed "pve health: Alert resolved" 1
+push _pve2-health "success=false&error=not%20running%3A%20110"
+until_true 5 mailed "pve2 health: Alert triggered" 1
+mailed "pve health: Alert triggered" 1
+push _pve2-health "success=true"
+until_true 5 mailed "pve2 health: Alert resolved" 1
 echo "and silence is noticed"
-until_true 50 mailed "Dell health: Alert triggered" 2
-curl -fs "$gatus/api/v1/endpoints/_dell-health/statuses" | grep -o 'no update received[^"]*' | tail -1
-push _dell-health "success=true"
-fails curl -fs "$gatus/api/v1/endpoints/_nightly-backup/statuses"
+until_true 50 mailed "vault health: Alert triggered" 2
+curl -fs "$gatus/api/v1/endpoints/_vault-health/statuses" | grep -o 'no update received[^"]*' | tail -1
+push _vault-health "success=true"
+fails curl -fs "$gatus/api/v1/endpoints/_vault-backup/statuses"
 
 step "Each thing down, wrong or slow sends one email, and one when it is back"
 one_email() { # EMAIL-NAME
@@ -138,13 +147,15 @@ one_email() { # EMAIL-NAME
     mailed "$1: Alert triggered" 1
 }
 back() { until_true 30 mailed "$1: Alert resolved" 1; }
-down 192.168.0.110 tcp 22; one_email Dell; up 192.168.0.110 tcp 22; back Dell
-down 192.168.0.110 udp 53; one_email "Pi-hole DNS"; up 192.168.0.110 udp 53; back "Pi-hole DNS"
+down 192.168.0.110 tcp 22; one_email vault; up 192.168.0.110 tcp 22; back vault
+down 192.168.0.10 tcp 22; one_email pve; mailed "vault: Alert triggered" 1; up 192.168.0.10 tcp 22; back pve
+down 192.168.0.11 tcp 22; one_email "pve2"; mailed "pve: Alert triggered" 1; up 192.168.0.11 tcp 22; back "pve2"
+down 192.168.0.13 udp 53; one_email "Pi-hole DNS"; up 192.168.0.13 udp 53; back "Pi-hole DNS"
 until_true 60 is pi-hole-blocking True
 # That was long enough for the blocking check too, at this speed.
 rm -f "$control"/mail-[0-9]*
 for wrong in nonsense error slow; do
-    behave vault $wrong; one_email Vault; behave vault ok; back Vault
+    behave vault $wrong; one_email PDMLite; behave vault ok; back PDMLite
     rm -f "$control"/mail-[0-9]*
 done
 behave dns nonsense; one_email "Pi-hole DNS"; behave dns ok; back "Pi-hole DNS"
@@ -163,14 +174,14 @@ step "The internet goes away, and the Dell with it. The modem still answers. Not
 look
 down 1.1.1.1 tcp 443; down 203.0.113.25 tcp 465; down 192.168.0.110 tcp 22
 until_true 60 is internet False
-until_true 60 is dell False
+until_true 60 is vault False
 sleep 45
 [ -z "$(find "$control" -name 'mail-[0-9]*')" ]
 look
 echo "Back. The Dell's email comes by itself, because the Dell is still down"
 up 203.0.113.25 tcp 465; up 1.1.1.1 tcp 443
 until_true 60 is internet True
-until_true 90 mailed "Dell: Alert triggered" 1
+until_true 90 mailed "vault: Alert triggered" 1
 mailed "Internet outage: Alert triggered" 0
 echo "and home-watch reports the outage, once"
 look
@@ -180,7 +191,7 @@ mailed "Internet outage: Alert triggered" 1
 sudo home-watch | tee "$work/shown"
 grep -q "min, the modem answered$" "$work/shown"
 up 192.168.0.110 tcp 22
-back Dell
+back vault
 
 step "A second outage, with the modem: a second email"
 down 1.1.1.1 tcp 443; down 192.168.0.1 tcp 80

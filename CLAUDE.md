@@ -18,7 +18,7 @@ a backup go on it.
 - Alerts go by email. SSH passwords are off.
 - **The Pi monitors, and is the backup way into the home network** (2026-12-24). No Pi-hole, agents or tests run on it (2026-12-23). This replaces k's leave, earlier the same day,
   to run and test code on it. GitHub tests the scripts, in `.github/workflows/setup.yml`.
-- Pi-hole runs on the Dell, and the Pi only watches it (2026-12-23).
+- The Pi only watches Pi-hole (2026-12-23). It moves from the Dell to a container of its own on Proxmox, at `192.168.0.13` (2026-12-24).
 - The one exception to "the Pi monitors": it gives the third vote for the Proxmox cluster (2026-12-24). Not installed yet:
   [qdevice/README.md](qdevice/README.md).
 
@@ -30,10 +30,10 @@ Everything else below is Claude's proposal.
 - Anything that needs `sudo` goes in a script here for k to read and run. That includes Docker, because Docker access amounts to
   full control of the machine.
 - Never change SSH and Tailscale in one go. Keep a second session open.
-- **The Pi must not use Pi-hole for its own lookups.** If the Dell died, the Pi couldn't look up the mail server to say so.
+- **The Pi must not use Pi-hole for its own lookups.** If Pi-hole died, the Pi couldn't look up the mail server to say so.
   The modem already hands out Pi-hole, so after a rebuild run `sudo bash own-dns.sh --apply` (`setup/own-dns.sh`) and
   restart. Before Tailscale hands out Pi-hole, follow
-  [the steps in VaultServer](https://github.com/kkstr/VaultServer/blob/main/services/pihole/README.md).
+  [its notes](https://github.com/kkstr/ServerDocumentation/blob/main/guests/pihole/README.md).
 - Keep it light. New services belong on the Dell unless they have to work while the Dell is down. Monitoring is that case, so
   Gatus, home-watch and the dashboard run here. k asked for the dashboard on the Pi (2026-12-24).
 - If the change isn't in this repository, it isn't finished.
@@ -76,22 +76,24 @@ when it sends an email is Claude's proposal. It is all in [gatus/config.yaml](ga
 
 | Monitor | Where | Email |
 | --- | --- | --- |
-| Dell | TCP `192.168.0.110:22` | Yes |
-| Vault | `http://100.109.203.88:7300/health` | Yes |
-| Pi-hole DNS | `example.com` through `192.168.0.110` | Yes |
+| vault | TCP `192.168.0.110:22` | Yes |
+| PDMLite | `http://100.109.203.88:7300/health` | Yes |
+| Pi-hole DNS | `example.com` through `192.168.0.13` | Yes |
 | Pi-hole blocking | `ad.doubleclick.net` must answer `0.0.0.0` | Yes, after about 30 minutes |
-| Pi-hole page | `http://100.109.203.88:8080/admin/` | No |
+| Pi-hole page | `http://192.168.0.13:8080/admin/` | No |
 | Internet | TCP `1.1.1.1:443` | After the outage, through home-watch |
 | Modem | TCP `192.168.0.1:80` | No. It tells a modem outage from a provider's |
-| Dell health | Pushed by the Dell | Yes |
-| Nightly backup | Pushed by the Dell. Off until backups are connected | Yes |
+| vault, pve and pve2 health | Pushed by each of them | Yes |
+| pve, pve2 | TCP `192.168.0.10:22` and `192.168.0.11:22` | Yes |
+| pve page, pve2 page | Port 8006 on each | No |
+| vault backup | Pushed by `vault`. Off until backups are connected | Yes |
 | New devices, Home watch | Pushed by home-watch on the Pi | Yes |
 
 - PDMLite runs on the Dell, and `/health` answered when asked from the Pi (2026-12-24). It needs no key. If something ever needs more
   than that, k makes a read-only key on the Dell: `sudo pdmlite key-add NAME --read-only`.
 - **Gatus is meant to send all the emails in the end.** Until k turns Kuma off, both report a dead Dell.
 - **Uptime Kuma stays as it is** beside Gatus, with its own monitors. It is only turned off when k says so.
-- The Dell's side of Dell health and Nightly backup belongs in VaultServer.
+- The sending side of the health and backup reports belongs in VaultServer.
 - PDMLite also shows backup and damage warnings on its web page. The Pi doesn't see those.
 - **Done when** stopping the vault on purpose sends a "triggered" email, and starting it sends a "resolved" one.
 

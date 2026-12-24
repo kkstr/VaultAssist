@@ -108,29 +108,30 @@ systemctl start corosync-qdevice
 
 ## Noticing that the vote is gone
 
-Nothing fails when the Pi's vote is missing, so it has to be looked for. The best place is the health report of `pve`, which sees the vote itself. A
-check of port 5403 by Gatus would only show that the program listens, and would need the port opened for Docker's network.
+Nothing fails when the Pi's vote is missing, so it has to be looked for. The best place is the health reports of `pve` and `pve2`, which see the
+vote itself. A check of port 5403 by Gatus would only show that the program listens, and would need the port opened for Docker's
+network.
 
-The report is a draft: [VaultServer pull request 23](https://github.com/kkstr/VaultServer/pull/23), with
-[pull request 15](https://github.com/kkstr/VaultAssist/pull/15) here. To add in `monitor/pve-health.sh`, with
-`check_votes` beside the other checks at the end:
+Today those reports only say when there is no majority. To make them count, this would replace `check_cluster` in VaultServer's
+`monitor/pve-health.sh` (proposed, not in there yet):
 
 ```bash
-check_votes() {
-    local conf=/etc/pve/corosync.conf said have want lost=''
-    [ -e "$conf" ] || return 0
+check_cluster() {
+    local conf=$guests/corosync.conf said have want lost=''
+    [ -e "$conf" ] || return 0 # A server on its own.
     said=$(corosync-quorumtool -s 2>/dev/null) || true # It also fails when votes are short.
+    if ! grep -q '^Quorate: *Yes' <<<"$said"; then wrong cluster "no majority in the cluster"; return; fi
     # From the settings, because corosync itself expects fewer after it started alone.
     want=$(awk '/^ *(quorum_)?votes:/ {n += $2} END {print n + 0}' "$conf")
     have=$(awk '/^Total votes:/ {print $3}' <<<"$said")
-    [ -n "$have" ] || { wrong votes "can't read the cluster's votes"; return; }
     [ "$have" -lt "$want" ] || return 0
     if grep -q '^ *device *{' "$conf" && ! grep -Eq '^ *0 +1 +Qdevice' <<<"$said"; then lost=", the Pi's is missing"; fi
-    wrong votes "cluster has $have of $want votes$lost"
+    wrong cluster "$have of $want votes in the cluster$lost"
 }
 ```
 
-This was only tried on written-down answers of `corosync-quorumtool`, not on `pve`. It also tells when `pve2` is off, but not when only the service on `pve2` has stopped. As with the other faults, the email comes after about 15 minutes. If the Pi itself is off, nobody is told, as today.
+It was only tried on written-down answers of `corosync-quorumtool`. It also tells when the other node is off. As with the other faults, the email
+comes after about 15 minutes, and from both nodes. If the Pi itself is off, nobody is told, as today.
 
 ## What has been tried
 

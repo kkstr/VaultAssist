@@ -47,7 +47,7 @@ has_yaml() { python3 -I -c 'import yaml'; }
 same() { cmp -s "$1" "$2"; }
 up_to_date() {
     local f
-    for f in dashboard.py index.html style.css app.js; do same "$source/$f" "$program/$f" || return 1; done
+    for f in dashboard.py index.html style.css app.js pihole.crt; do same "$source/$f" "$program/$f" || return 1; done
     same "$source/dashboard.service" "$units/dashboard.service" && same "$source/dashboard.socket" "$units/dashboard.socket"
 }
 private() { [ -e "$1" ] && [ "$(stat -c %a:%u "$1")" = 600:0 ]; }
@@ -150,7 +150,7 @@ if [ "$ask" = yes ]; then
 fi
 
 install -d -m 755 "$program"
-install -m 644 "$source"/{dashboard.py,index.html,style.css,app.js} "$program/"
+install -m 644 "$source"/{dashboard.py,index.html,style.css,app.js,pihole.crt} "$program/"
 install -m 644 "$source/dashboard.service" "$source/dashboard.socket" "$units/"
 systemctl daemon-reload
 systemctl enable -q dashboard.socket dashboard.service

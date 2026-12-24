@@ -39,7 +39,7 @@ function mark(state, small) {
 
 function address(link) {
   const here = location.hostname;
-  const hosts = { pi: here, vault: "100.109.203.88", dell: here.startsWith("192.168.0.") ? "192.168.0.110" : "100.109.203.88" };
+  const hosts = { pi: here, vault: "100.109.203.88", pihole: "192.168.0.13" };
   return "http://" + hosts[link.host] + ":" + link.port + (link.path || "/");
 }
 
