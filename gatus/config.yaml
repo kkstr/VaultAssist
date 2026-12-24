@@ -184,6 +184,17 @@ external-endpoints:
         success-threshold: 1
         description: The Proxmox server pve reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
 
+  # Pushed along with it. A name of its own, so that the email says what it is about. No heartbeat: the silence of pve is reported above.
+  - name: pve case
+    token: "${DELL_TOKEN}"
+    alerts:
+      - type: email
+        failure-threshold: 1
+        minimum-reminder-interval: 24h
+        success-threshold: 1
+        send-on-resolved: false
+        description: The case of the Proxmox server pve was opened. When, is on this check's page on the Pi. If it was you, end this on pve, as root, with /usr/local/lib/vaultserver/pve-health.sh --acknowledge
+
   - name: pve2 health
     token: "${DELL_TOKEN}"
     heartbeat:
