@@ -2,6 +2,11 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
+## 2026-12-25, about 09:05
+
+k ran `setup/gatus.sh --apply`, which added the check `pve case`. It accepted its first report at 09:07, and all other checks were OK
+afterwards. No real opening of the case has been tried yet.
+
 ## 2026-12-24, at about 23:00
 
 `corosync-qnetd` gives the third vote for the Proxmox cluster, on port 5403 of the home address, for the two nodes only. k ran the Pi's part. See
