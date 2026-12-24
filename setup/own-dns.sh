@@ -1,6 +1,6 @@
 #!/bin/bash
-# Gives the Pi its own DNS servers, so that it can still send its alert emails when Pi-hole on the Dell is down.
-# Needed BEFORE the router hands out Pi-hole. It is safe to run twice.
+# Gives the Pi its own DNS servers, so that it can still send its alert emails when Pi-hole is down.
+# Needed because the modem hands out Pi-hole to every device. It is safe to run twice.
 #
 # Run these on the Pi, logged in to it:
 #   bash ~/VaultAssist/setup/own-dns.sh                 check only, changes nothing (the default)

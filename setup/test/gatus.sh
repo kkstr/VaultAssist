@@ -58,7 +58,7 @@ sudo bash "$script"
 [ "$(kuma_state)" = "$kuma" ]
 
 step "The config file as it is in the repository: every check passes"
-for name in vault pdmlite pi-hole-dns pi-hole-blocking pi-hole-page internet modem pve pve-page pve2 pve2-page home-watch; do until_true 30 is $name True; done
+for name in vault pdmlite pdmlite-jobs pi-hole-dns pi-hole-blocking pi-hole-page internet modem pve pve-page pve2 pve2-page home-watch; do until_true 30 is $name True; done
 [ "$(sudo docker image inspect -f '{{.Architecture}}' "$(sudo docker inspect -f '{{.Image}}' gatus)")" = arm64 ]
 sudo ss -Hltnp 'sport = :3002' | awk '{print $4}' | sort | paste -sd' ' | tee "$work/ports"
 [ "$(cat "$work/ports")" = "$(printf '%s\n' "$tail:3002" 127.0.0.1:3002 "$home:3002" | sort | paste -sd' ')" ]
@@ -109,7 +109,7 @@ sed -i 's/^OUTAGE = 150/OUTAGE = 5/' "$work/fast/home-watch/home-watch.py"
 script=$work/fast/setup/gatus.sh
 sudo setsid bash "$script" --apply </dev/null
 sudo systemctl stop home-watch.timer # From here on, each round is started by hand.
-for name in vault pdmlite pi-hole-dns pi-hole-blocking pi-hole-page internet modem; do until_true 20 is $name True; done
+for name in vault pdmlite pdmlite-jobs pi-hole-dns pi-hole-blocking pi-hole-page internet modem; do until_true 20 is $name True; done
 
 step "The Dell's pushes. Its token opens nothing else"
 push() { # KEY QUERY, the way the Dell does it
