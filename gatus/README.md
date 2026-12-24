@@ -76,6 +76,7 @@ older notes, and PDMLite the program on it.
 | pve health, pushed by that server | 5 min | 1 bad report, or 20 to 40 min of silence | A drive, its storage, its hardware, or a machine on it that isn't running |
 | pve case, pushed by that server | 5 min | 1 report, then every day until it is acknowledged on `pve` | The side panel of `pve` was opened, also if only for a moment. A second opening before that sends no email of its own |
 | pve2: port 22 on `192.168.0.11` | 1 min | 3 failures | The server under Pi-hole is off or off the network |
+| nas: port 445 on `192.168.0.15` | 1 min | 3 failures | The shared photos and files don't answer |
 | pve2 health, pushed by that server | 5 min | the same as pve health | The same, for `pve2` |
 | vault backup, pushed by `vault`. **Off until backups are connected** | 1 hour | 1 bad report, or 3 to 6 hours of silence | The last good backup is too old |
 | Home watch | 5 min | 30 to 60 min of silence | home-watch itself stopped |

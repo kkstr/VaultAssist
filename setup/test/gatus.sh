@@ -58,7 +58,7 @@ sudo bash "$script"
 [ "$(kuma_state)" = "$kuma" ]
 
 step "The config file as it is in the repository: every check passes"
-for name in vault pdmlite pdmlite-jobs pi-hole-dns pi-hole-blocking pi-hole-page internet modem pve pve-page pve2 pve2-page home-watch; do until_true 30 is $name True; done
+for name in vault pdmlite pdmlite-jobs pi-hole-dns pi-hole-blocking pi-hole-page internet modem pve pve-page pve2 pve2-page nas home-watch; do until_true 30 is $name True; done
 [ "$(sudo docker image inspect -f '{{.Architecture}}' "$(sudo docker inspect -f '{{.Image}}' gatus)")" = arm64 ]
 sudo ss -Hltnp 'sport = :3002' | awk '{print $4}' | sort | paste -sd' ' | tee "$work/ports"
 [ "$(cat "$work/ports")" = "$(printf '%s\n' "$tail:3002" 127.0.0.1:3002 "$home:3002" | sort | paste -sd' ')" ]
@@ -153,6 +153,7 @@ back() { until_true 30 mailed "$1: Alert resolved" 1; }
 down 192.168.0.110 tcp 22; one_email vault; up 192.168.0.110 tcp 22; back vault
 down 192.168.0.10 tcp 22; one_email pve; mailed "vault: Alert triggered" 1; up 192.168.0.10 tcp 22; back pve
 down 192.168.0.11 tcp 22; one_email "pve2"; mailed "pve: Alert triggered" 1; up 192.168.0.11 tcp 22; back "pve2"
+down 192.168.0.15 tcp 445; one_email nas; up 192.168.0.15 tcp 445; back nas
 down 192.168.0.13 udp 53; one_email "Pi-hole DNS"; up 192.168.0.13 udp 53; back "Pi-hole DNS"
 until_true 60 is pi-hole-blocking True
 # That was long enough for the blocking check too, at this speed.

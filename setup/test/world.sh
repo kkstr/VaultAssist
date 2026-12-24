@@ -40,7 +40,7 @@ make_world() {
     world ip link set to-pi master lan up
     world ip link set lo up
     world ip link set lan address 00:00:5e:00:53:01 up
-    for address in 192.168.0.1/24 192.168.0.10/24 192.168.0.11/24 192.168.0.13/24 192.168.0.110/24 100.109.203.88/32 1.1.1.1/32 203.0.113.25/32; do
+    for address in 192.168.0.1/24 192.168.0.10/24 192.168.0.11/24 192.168.0.13/24 192.168.0.15/24 192.168.0.110/24 100.109.203.88/32 1.1.1.1/32 203.0.113.25/32; do
         world ip address add "$address" dev lan
     done
     sudo ip link set home0 up
