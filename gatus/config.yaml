@@ -145,6 +145,8 @@ endpoints:
 
 # Pushed from elsewhere. One failure is enough for an email, because whoever pushes has already judged.
 # If nothing arrives within "interval", that counts as a failure too.
+# Each of the four below covers several things at once, so a fault that lasts hides the next one. A reminder every day makes k look
+# at its page again.
 external-endpoints:
   # vault pushes every 5 minutes.
   - name: vault health
@@ -154,6 +156,7 @@ external-endpoints:
     alerts:
       - type: email
         failure-threshold: 1
+        minimum-reminder-interval: 24h
         success-threshold: 1
         description: The virtual machine vault reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
 
@@ -166,6 +169,7 @@ external-endpoints:
     alerts:
       - type: email
         failure-threshold: 1
+        minimum-reminder-interval: 24h
         success-threshold: 1
         description: The Proxmox server pve reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
 
@@ -176,6 +180,7 @@ external-endpoints:
     alerts:
       - type: email
         failure-threshold: 1
+        minimum-reminder-interval: 24h
         success-threshold: 1
         description: The Proxmox server pve2 reported a problem with itself, or has not reported for 20 minutes. Its page on the Pi says which.
 
@@ -189,6 +194,7 @@ external-endpoints:
     alerts:
       - type: email
         failure-threshold: 1
+        minimum-reminder-interval: 24h
         success-threshold: 1
         description: The last good backup of the vault is too old, or the virtual machine vault has not said anything about it for 3 hours.
 
