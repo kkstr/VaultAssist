@@ -2,6 +2,13 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
+## 2026-12-25, about 14:20
+
+**The Pi went off together with `pve`,** which k had off for maintenance from about 12:33 to 14:20. It is plugged into the T630, and k will move
+it to a socket of its own later. Until then nothing watches while `pve` is off. The only email was the first one, that the vault was down.
+
+Afterwards everything was OK by itself. `pve case` had its first real opening: the email came at 14:24, and it ended by itself at 14:34.
+
 ## 2026-12-25, about 12:05
 
 k ran `setup/gatus.sh --apply` again. It added the check `nas`, and the alarm `pve case` now ends by itself and sends an email when it does.
