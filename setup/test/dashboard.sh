@@ -103,6 +103,7 @@ up 100.109.203.88 tcp 7300; fine_again
 for how in slow nonsense error; do behave vault $how; case_of "vault $how" "PDMLite does not answer" problem; behave vault ok; fine_again; done
 down 192.168.0.110 tcp 22; case_of "Dell down" "vault does not answer" problem; up 192.168.0.110 tcp 22; fine_again
 down 192.168.0.13 udp 53; case_of "lookups down" "does not answer lookups" problem; up 192.168.0.13 udp 53; fine_again
+down 192.168.0.15 tcp 445; case_of "nas down" "photos and files on nas do not answer" problem; up 192.168.0.15 tcp 445; fine_again
 behave blocking off; case_of "ads not blocked" "does not block ads" problem; behave blocking ok; fine_again
 down 192.168.0.1 tcp 80; case_of "modem down" "The modem does not answer" problem; up 192.168.0.1 tcp 80; fine_again
 dell_says "success=false&error=%3Cb%3Edisk%20almost%20full%3C%2Fb%3E"
