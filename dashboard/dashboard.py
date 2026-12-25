@@ -346,9 +346,11 @@ class Report:
 def build(sources, first_seen):
     r = Report(first_seen)
     gatus, _, gatus_trouble, gatus_since = sources["gatus"].look()
+    shown = set()
 
     def check(name, label, good, bad, sentence):
         """One line from Gatus. `sentence` goes to the top of the page if it fails."""
+        shown.add(name)
         if gatus_trouble or not gatus or name not in gatus:
             r.line(label, "Not known", state=UNSURE)
             return
@@ -390,6 +392,9 @@ def build(sources, first_seen):
     check("pve2", "On the home network", "Yes", "No", "pve2 does not answer")
     check("pve2 health", "Its own report", "Healthy", "Problem", "pve2 reports a problem, or stopped reporting")
     check("pve2 page", "Admin page", "Answers", "Does not answer", "pve2's admin page does not answer")
+
+    r.card("nas")
+    check("nas", "Photos and files", "Answers", "Does not answer", "The photos and files on nas do not answer")
 
     r.card("Pi-hole", {"host": "pihole", "port": 8080, "path": "/admin/", "text": "Open Pi-hole"})
     check("Pi-hole DNS", "Lookups", "Answered", "Not answered", "Pi-hole does not answer lookups, so the house has no names")
@@ -485,6 +490,14 @@ def build(sources, first_seen):
     else:
         r.line("Gatus", "Answers", age, OK)
     check("Home watch", "home-watch", "Runs", "Stopped", "home-watch on the Pi has stopped")
+
+    # A check that was added to Gatus and forgotten here. Those without a rhythm are news, such as a new device, and stay out.
+    if gatus and not gatus_trouble:
+        others = [name for name, c in gatus.items() if name not in shown and c["enabled"] and c["every"]]
+        if others:
+            r.card("Other checks")
+        for name in others:
+            check(name, name, "Good", "Problem", f"Gatus reports a problem: {name}")
 
     kuma, age, trouble, since = sources["kuma"].look()
     r.card("Uptime Kuma", {"host": "pi", "port": 3001, "text": "Open Uptime Kuma"})

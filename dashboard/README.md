@@ -49,7 +49,7 @@ sudo bash ~/VaultAssist/setup/dashboard.sh --undo
 
 | On the page | From | With what access |
 | --- | --- | --- |
-| PDMLite, `vault`, `pve`, `pve2`, lookups, ad blocking, internet, modem, backups | Gatus on the Pi itself | None needed |
+| PDMLite, `vault`, `pve`, `pve2`, `nas`, lookups, ad blocking, internet, modem, backups | Gatus on the Pi itself | None needed |
 | Blocking on or off, lookups in 24 hours, share blocked | Pi-hole's API, encrypted, at its home address | App password |
 | How many of Kuma's monitors are fine | Uptime Kuma's `/metrics`, on the Pi itself | API key, which can only read that |
 | New devices, as a count, and past outages | A small file from home-watch, with counts only | None needed |
@@ -92,6 +92,8 @@ neither how old a value is nor one answer for everything with a "since when", an
   would be one more password for a page that is meant to be glanced at. Guests on the Wi-Fi can see it.
 - What Gatus checks and how often is read from Gatus's own settings, so it is written down once.
 - **A solar controller** gets its own card: the comment "A card for a solar controller goes here" in `dashboard.py` marks the place.
+- **A check that is new in Gatus** shows up by itself under "Other checks", until it gets a line of its own in `dashboard.py`. Checks without a rhythm stay
+  out, because their silence means nothing: `pve case`, new devices, past outages and the test. Gatus sends the emails about those.
 - **When k turns Uptime Kuma off,** take its source and card out of `dashboard.py`, or the page will stay yellow.
 
 ## What has been tried
