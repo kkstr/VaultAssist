@@ -2,6 +2,10 @@
 
 Newest first. Add an entry in the same sitting as the change.
 
+## 2026-12-25, 22:30
+
+**k updated the dashboard** with `dashboard.sh --apply`, to the version with the fixes from the code review. The page answered afterwards.
+
 ## 2026-12-25, about 14:20
 
 **The Pi went off together with `pve`,** which k had off for maintenance from about 12:33 to 14:20. It is plugged into the T630, and k will move
